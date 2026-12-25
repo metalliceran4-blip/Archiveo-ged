@@ -1,0 +1,156 @@
+Journal de build 13.3 (inclut 9.0 a 9.3) - 2026-12-12 16:25
+[OK] Syntaxe Python (core.py, main.py, outils/*.py), aucun nom indefini, aucun avertissement d'echappement ; .bat ASCII/CRLF ; installer.iss UTF-8 BOM
+[OK] Atelier scan - pipeline NumPy/Pillow sur page synthetique 2480x3508 (fond jauni, bruit, bords noirs, inclinaison 3 deg) : modes gris / noir et blanc / seuil / couleur / recadrage auto, ~0,7 a 1,8 s par page ; apercu 1500 px en 0,14 s
+[OK] Moteur IA : chargement, extraction des lignes et boites, conversion en texte invisible (avec un RapidOCR factice) ; PDF consultable (JPEG ou PNG 1 bit + texte) construit avec un PyMuPDF factice
+[OK] Sauvegarde : ZIP avec copie coherente de la base, rotation des copies, restauration, sauvegarde de securite, refus d'une archive invalide
+[OK] Base : colonnes ajoutees (original_path, last_values...), archivage du scan nettoye + original dans Data/Originaux, document retouche + original
+[OK] Interface (PySide6 factice) : atelier scan (reglages, presets, rotation, recadrage, angle), fenetre de rangement, parametres, fenetre principale, boucle import -> retouche -> reanalyse -> classement ; un bogue trouve et corrige (attribut preview)
+[OK] 9.1 numerisation : eSCL teste de bout en bout contre un faux scanner HTTP (capacites, vitre, chargeur 3 pages, recto-verso, reessai sur 503, fin sur 404, suppression du job, chargeur vide, scanner injoignable) ; WIA teste avec un faux WIA (reglages 3088/3096/6146-6152, chargeur jusqu'a 0x80210003, vitre A4, erreurs en francais, fenetre native) ; detection zeroconf simulee ; PDF multi-pages ; dialogue de numerisation et workers (PySide6 simule)
+[OK] 9.2 : eSCL avec luminosite / contraste / seuil mappes sur les plages du scanner, intention, nombre de pages, zone (cadre ou mm) ; WIA avec proprietes 6154 / 6155 / 6159 mappees sur la plage du pilote et zone en pixels ; pages blanches detectees ; chaine de repli des modeles IA (precise, maximale, anciennes versions) ; FinishWorker (retouche + OCR + PDF brut conserve, reglages restaures) ; dialogue de numerisation a 3 onglets et apercu avec zone (PySide6 simule)
+[OK] 9.3 : comparaison avant / apres (atelier : base vs resultat, recadrage auto change la taille ; pages numerisees : preset applique sur apercu reduit, page blanche signalee ; comparaison PDF original / archive avec chargement paresseux des modes) ; PySide6 simule
+[OK] 9.3.1 : cause de l'erreur 'NoneType has no attribute clear' identifiee (QGraphicsScene temporaire de SyncView, detruite par Qt) et corrigee par une reference conservee ; aucune autre scene temporaire dans le code
+[OK] 9.3.2 : erreur fz_pixmap_xres_set (dpi flottant dans PdfPreview.render, render_gray, render_page_img) reproduite avec un get_pixmap strict qui refuse les flottants, puis corrigee ; tous les autres appels get_pixmap utilisent deja des entiers
+[OK] 9.4 : exports CSV/totaux, export ZIP (fichier manquant ignore), dossier surveille (fichier recent ignore, pas de re-import), diagnostic (base, fichiers manquants), construction de la fenetre avec PySide6 simule
+[OK] 9.4.1 : table conservation_fr.json recontrolee contre la page Service-Public du 13/12/2026 (76 regles, aucune duree fausse) ; cause du '13 mois' reproduite (releve citant taxe fonciere -> imp_locaux, echeance 31/12 N+1) et corrigee dans detect_rule ; 10 cas de detection verifies ; recalcul des documents existants (regle manuelle protegee, 2e passage sans changement)
+[OK] 9.5 moteur : etiquettes, champs, recherche (etiquettes+champs), vues, sujets/echeances, regles (+existants), etiquettes apprises (EDF x2 -> appliquees), versions (restauration), journal, import courriel simule (IMAP factice, 2e releve sans doublon), insertion reelle d'un document avec regles
+[OK] 9.5 interface : construction de la fenetre, liste a 12 colonnes, creation etiquette/sujet/champ, vue enregistree puis appliquee, regles sur existants, fiche Details, boites de dialogue Regle et Lot, alertes, recalcul (avec PySide6 simule)
+[OK] 9.5.1 : suppression testee (fichier + dossier vide + etiquettes + versions effaces ; mode liste seule conserve le fichier ; fichier hors bibliotheque intact ; alerte de conservation)
+[OK] 9.6 : lecture des zones par page (page 1, page 2, derniere page, page inexistante ignoree), document de 2 pages avec zone « derniere page », colonne page enregistree et relue, assistant (barre de pages, zones par page, redessin au changement de page, case derniere page), editeur manuel (idem) avec PySide6 et PyMuPDF simules
+[OK] 9.7 : assistant (etape zones libres apres les 8 etapes, 3 zones dont une en derniere page et un mot repere), questions (valeurs lues + reperes proposes), enregistrement, lecture a l'import par apply_template, editeur manuel (entree « Zone libre » en tete, role champ / repere) avec PySide6 et PyMuPDF simules
+[OK] 9.7.1 : fenetre « Style proche » (apercu charge, variante avec original conserve, reponses Oui -> analyse forcee sur le style, Non -> assistant de nouveau style) avec PySide6 simule
+[OK] 9.8 moteur : chiffrement AES-GCM (2,5 Mo multi-blocs, faux mot de passe refuse, fichier tronque detecte, fichier vide), sauvegarde chiffree + miroir + rotation, dechiffrement puis lecture du manifeste, instantane de la base, code de verrouillage (bon/mauvais), plan de decoupage, doublons, montants, dossier d'un sujet (ZIP + index + echeances), score des pages suivantes, propositions de decoupage (page blanche, debut connu)
+[OK] 9.8 interface : fenetre, Montants, Doublons, selection automatique des plus recents, verrouillage (definir / controler / supprimer, 5 essais), rapport d'erreur, worker de sauvegarde chiffree, boite de decoupage (plan), A propos + historique (PySide6 simule)
+[OK] 10.0 moteur : phrases (12 cas : valeurs, annees, mois, relatifs, types, rangements, etiquettes, sujets, etats, mots vides ; pas de double comptage type/rangement), recherche sur base de test (3 requetes), echeances automatiques (sans doublon), renforcement des pages (doublon ignore), retrouver une valeur (1 occurrence / 2 / absente), mise a jour d'une zone, corpus (1er passage, 2e passage, regression detectee)
+[OK] 10.0 interface : recherche par phrase + ligne « Compris », mode simple, « Plus tard » (style proche et assistant), mise en attente puis reprise, correction de zone proposee, tests Corpus et rapport (PySide6 et PyMuPDF simules)
+[OK] 10.1 moteur : surcharge d'une regle (10 ans) puis recalcul de cette seule regle, annulation du recalcul, retablissement, date fixee a la main conservee apres recalcul global, regle personnelle creee et detectee, indices de type (relevé / relevé de compte / fiche de paie / facture), 6 cas de detection avec indice dominant
+[OK] 10.1 interface : liste de 76 regles avec statut et nombre de documents, modification via boite (simulee), annulation, retablissement, date fixee (colonne Origine) avec PySide6 simule
+[OK] 10.2 moteur : lecture d'un .eml multipart (texte + html + PDF + image), .eml HTML seul (balises, scripts, espaces insecables), nom du PDF, mise en page (pagination, mots tres longs) et incorporation de l'original avec un PyMuPDF simule, pieces jointes PDF / image, texte colle, .msg refuse proprement sans extract-msg, regle « E-mail » (creee une seule fois, appliquee)
+[OK] 10.2 interface : glisser-deposer e-mail + PDF = un seul import, boite d'enregistrement (texte colle), avertissement .msg (PySide6 simule)
+[OK] 10.3 moteur : ajout / doublon de rangement, renommage (documents + styles), compteur, application d'une regle personnelle « Licence 1 an » a un rangement (2 documents, dates 2026-01-01), detection automatique de la regle, selection dans les listes
+[OK] 10.3 interface : page Rangements (liste, renommage, suppression, regle du rangement), bouton + de creation rapide, dialogue d'application (PySide6 simule)
+[OK] 10.4 : page conservation avec liste + apercu, selection conservee, selection automatique de la premiere ligne apres filtre, boutons Ouvrir le PDF / Voir l'original, double-clic (PySide6 partiellement simule)
+[OK] 10.5 : bouton de suppression dans la page conservation, confirmation avec avertissement de délai, appel a delete_documents (instantane + fichiers), rafraichissement liste + apercu, fenetre et page instanciees (PySide6 simule)
+[OK] 10.6 : selection etendue (Ctrl / Maj), lecture des lignes selectionnees, suppression groupee (liste, avertissement, instantane, fichiers), fenetre et page instanciees
+[OK] 10.7 : deplacement avec verrou temporaire (3 essais), verrou permanent (copie + suppression differee + purge au demarrage), echec total (message clair), apercu lu en memoire, reclassement d'un document en attente avec apercus liberes (PySide6 simule ; le verrou Windows lui-meme n'est pas reproductible hors Windows)
+[OK] 10.8 moteur (processus Python reels, deux demarrages successifs) : controle du dossier cible (dans l'ancien refuse, base existante refusee), copie de 8 fichiers + base + 7 chemins recales (documents, originaux, versions), verification, pointeur, redemarrage sur le nouvel emplacement, suppression de l'ancien dossier apres verification, reparation des chemins apres deplacement manuel, repli + avis si le dossier est inaccessible
+[OK] 10.8 interface : thread de copie et gestion d'erreur testes ; methodes presentes (PySide6 simule)
+[OK] 10.9 moteur : profils de texte (2 styles x 4 documents), scan « decale » rattache par le texte (65 %, plafond < seuil automatique), document sans rapport a 0 %, classement des candidats
+[OK] 10.9 interface : redirection vers un style connu (choix, plus tard, score trop faible, reglage desactive, depuis l'assistant) avec dialogues simules
+[OK] 10.10 moteur : 12 textes types (facture EDF, releve bancaire, bulletin de paie, Free, avis d'echeance MAIF, lettre de mairie, facture OCR bruitee, francs, taxe fonciere, devis, quittance, attestation, facture Orange) : dates, emetteurs, numeros, valeurs et types corrects ; echeance/naissance jamais choisies seules ; fin de periode pour releves et bulletins ; style connu avec zones illisibles -> repli sur le texte ; emetteur du style prioritaire ; apprentissage de l'emetteur
+[OK] 10.10 interface : fenetre de rangement avec listes « autres propositions » construite (PySide6 simule)
+[NON EXECUTE] documents reels et OCR reel (calibrer avec un passage du Corpus), compilation Windows
+[NON EXECUTE] calibrage sur vos vrais scans (poids 25/75 et seuil 20 % a ajuster apres un passage du Corpus), rendu Qt reel, compilation Windows
+[NON EXECUTE] boites de dialogue reelles, barre de progression, redemarrage reel de l'exe, disque externe, chemins Windows (D:\\), compilation Windows
+[NON EXECUTE] test reel sous Windows avec un lecteur PDF ouvert, compilation Windows
+[NON EXECUTE] clic reel de selection multiple, boite de confirmation, suppression reelle, compilation Windows
+[NON EXECUTE] clic reel sur la boite de confirmation, suppression reelle de fichiers, compilation Windows
+[NON EXECUTE] rendu Qt reel, ouverture reelle du PDF, compilation Windows
+[NON EXECUTE] rendu Qt reel, compilation Windows
+[NON EXECUTE] ecriture reelle du PDF par PyMuPDF (Font, insert_text avec fontfile, embfile_add), .msg reel (extract-msg), compilation Windows
+[NON EXECUTE] boite RuleEditDialog en rendu reel, compilation Windows
+[NON EXECUTE] search_for et analyse reels (PyMuPDF), rendu Qt reel, compilation Windows
+[NON EXECUTE] test complet avec le vrai PyMuPDF (cree/lit/analyse un PDF), decoupage reel (insert_pdf), rendu Qt reel, signature (necessite votre certificat), compilation Windows
+[NON EXECUTE] rendu Qt reel, compilation Windows
+[NON EXECUTE] copie vers champs personnalises pendant un vrai import (code simple, non execute), rendu Qt reel, compilation Windows
+[NON EXECUTE] affichage Qt reel des pages, PyMuPDF reel, compilation Windows
+[NON EXECUTE] rendu reel Qt, serveur IMAP reel, compilation Windows
+[NON EXECUTE] boutons du recalcul et invite au premier lancement (interface non lancee), compilation Windows
+[NON EXECUTE] export PDF fusionne a signets (PyMuPDF reel absent du banc de test), minuteur du dossier surveille en conditions reelles, dialogues
+[NON EXECUTE] PySide6 reel, PyMuPDF reel, RapidOCR reel (qualite de lecture), PyInstaller, Inno Setup : a verifier sur votre PC
+
+=== 12.0 (reconstruite sur la 10.10 fournie : 10.10.1 -> 12.0 reappliquees) ===
+[OK] moteur : 11 textes de regression (dates / emetteurs / numeros / valeurs / types) inchanges ; navigateur, imprime, telecharge, ticket du jour ; apprentissage (libelle appris + libelle ecarte), correction d'un document, relecture d'un document semblable
+[OK] recherche : FTS5 disponible ; 5000 documents de 6 Ko : reference 1,8 ms (ancien LIKE 62 ms) ; 5000 resultats en liste legere 39 ms (92 ms complet) ; accents, plusieurs mots, mise a jour et suppression indexees ; optimisation de la base (tailles, etapes, recherche test)
+[OK] interface (PySide6 simule) : import de main.py, controle statique de toutes les classes (aucune methode manquante hors API Qt), db.* et core.* tous resolus ; resélection de la date : 'Piece du 03/11/2026', 'l2/O3/2O25', '12 mars 2025' reconnues, texte sans date refuse ; ScanWorker : doublon saute avant OCR
+[NON EXECUTE] rendu Qt reel, PyMuPDF reel (OCR de zone, aperçu), PDF reels, compilation Windows, chronometrage sur votre machine
+
+=== 12.1 (vieux scans) ===
+[OK] 12 formes de dates abimees lues correctement (l2 rnars l998, l2/O3/l998, 12,03,1998, 12l03l1998, 12 03 1998, 3 d3cembre 1997, 2 ao0t 1995, 1 2/0 3/19 98, 14 avril 1983, 5 janv1er l99l, 12/O3/'98, date d'emission 02 mai 2O19 devant une validite 2030) ; regressions inchangees ; faux positifs (telephone, montant, RIB) ecartes
+[OK] relecture d'un document archive (« Relire les dates ») sur texte de vieux scan : 20/12/2026 -> 12/03/1998
+[OK] seconde lecture ciblee : selection des seules lignes de date (pas les montants ni les telephones), 2 variantes OCR par ligne, texte ajoute a la recherche de date (PyMuPDF et moteur OCR SIMULES)
+[NON EXECUTE] seconde lecture sur un vrai scan (PyMuPDF / RapidOCR / Tesseract reels), rendu Qt, compilation Windows
+
+=== 12.2 (valeur finale + client) ===
+[OK] 18 montants abimes lus correctement (5S,OO / 55 , 00 / 1'234,50 / 1,234.56 / 1 2 3 4,56 / 1234 56 / 84.6 / T0TAL / Nct a payer / montant ligne suivante...) ; regressions montants, dates, emetteurs, numeros inchangees ; 'Ancien solde' penalise
+[OK] clients : civilite, libelle, bloc d'adresse, titulaire, client deja connu (nom abime), emetteur exclu, aucun client sur un ticket
+[OK] apprentissage de bout en bout : correction d'une valeur (libelle 'solde restant du' appris, 'total ttc' ecarte) et d'un client (libelle 'patient' appris) -> le document suivant du meme emetteur est lu correctement par analyze_pdf ; relecture 'Relire' des valeurs et clients vides ; statistiques par champ
+[OK] interface (PySide6 simule) : controle statique de toutes les classes, db.* et core.* resolus ; zone tracee : montant 'Net a payer 5S,OO' -> 55,00, client 'Mme Claire DUPONT' -> Claire DUPONT, adresse refusee ; correct_field() de bout en bout avec relecture des documents semblables
+[NON EXECUTE] rendu Qt reel, PyMuPDF / OCR reels (seconde lecture ciblee, zone IA), compilation Windows
+
+=== 12.3 (calibrage de numerisation) ===
+[OK] analyse d'images de synthese (150 dpi, ~200 ms) : page propre -> gris 300 dpi ; petits caracteres (interligne 3,3 mm) -> 400 dpi ; gros caracteres -> 200 dpi ; papier jauni + pale -> gris 400 dpi, luminosite +7, contraste +47, retouche 'Vieux document jauni' (balance des blancs : plus pris pour de la couleur) ; photocopie pale -> contraste +33 ; logo + tampon -> couleur ; ticket sur couvercle sombre -> zone detectee (39-66 % x 4-64 %) ; page penchee de 2 degres detectee
+[OK] interface (widgets simules) : apply_calibration (reglages appliques, zone, retouche, atelier ouvert si degrade), annulation, analyse apres numerisation (resolution insuffisante, penchee, retouche conseillee) ; controle statique des classes, scan_preview parametre (chargeur : page d'essai)
+[NON EXECUTE] scanner reel (WIA / eSCL), rendu Qt, compilation Windows
+
+=== 12.4 (reconnaissance, numerisation, echeances) ===
+[OK] rappels : 4 rappels detectes sur 4 documents (releve bancaire ignore), pas de doublon au 2e passage, report / fait / ignore (non recree), export .ics valide (2 evenements, 4 alarmes, lignes <= 74 octets)
+[OK] numero : libelle 'identifiant adherent' appris, 'n de police' ecarte, document suivant lu correctement par analyze_pdf ; emetteur : alias 'societe gamma' -> 'Societe Gamma Assurances' + rejet par style ; feedback, stats, relecture par champ
+[OK] quasi-doublons : meme facture scannee avec bruit OCR detectee (texte 0,85) ; facture du mois suivant et autre document non detectes ; montants contradictoires ecartes ; detection a l'import
+[OK] intercalaire : reconnu a 150 et 60 dpi, penche de 1,2 degre ; page de texte, page blanche et page toute noire non reconnues ; propose_splits ignore l'intercalaire ; PDF genere
+[OK] qualite d'un scan importe (PyMuPDF simule) : 300 dpi propre = bon ; 150 dpi jauni = faible avec reglages conseillés ; 240 dpi pale = faible ; PDF texte = None
+[OK] interface (widgets simules) : tableau d'echeances (retard, report, fait, ignorer), profils de numerisation (enregistrer, appliquer, supprimer) ; controle statique : aucune methode, db.*, core.* ou scanner.* manquants
+[NON EXECUTE] scanner reel, notification Windows (QSystemTrayIcon), fenetre de rangement avec avis de qualite, compilation Windows
+
+=== 12.5 (retouche en lot) ===
+[OK] BatchRetouchWorker : memes reglages (mode, contraste, dpi, qualite, OCR) appliques a chaque fichier ; un fichier en echec n'arrete pas le lot ; progression globale 16 / 33 / 83 / 100 %
+[OK] import_retouch : choix fichiers / dossier, atelier unique, resultats (originaux memorises, echec importe tel quel avec avertissement), import sans retouche, annulation ; ScanStudio.switch_preview (apercu sur un autre fichier du lot : document rouvert, caches vides)
+[OK] controle statique : aucune methode, nom ou attribut manquant
+[NON EXECUTE] atelier reel et PDF reels, rendu Qt, compilation Windows
+
+=== 12.6 (mise a jour au demarrage + GitHub) ===
+[OK] verification au demarrage : adresse integree ou saisie, limite 30 min, option desactivable ; proposition (installer maintenant / plus tard / ignorer cette version, version ignoree non reproposee) ; installation lancee depuis la proposition (UpdateDialog.install)
+[OK] 19 tests automatiques (tests/test_core.py) : dates, vieux scans, montants, clients, numeros, emetteurs, apprentissage, recherche, quasi-doublons, rappels et .ics, intercalaire, manifeste de mise a jour, adresse GitHub par defaut (https obligatoire)
+[OK] workflows .github (ci.yml, release.yml) : YAML valide ; scripts : notes_version.py, changer_version.py (core, installer, README, CHANGELOG), github_setup.py (init, commit, push vers un depot distant simule, .gitignore exclut Data / bases / journaux)
+[NON EXECUTE] execution reelle de GitHub Actions (Windows, PyInstaller, Inno Setup via choco, signtool, softprops/action-gh-release), push vers github.com, installation de la mise a jour sur un exe compile, notification Windows
+
+=== 12.7 (Archiveo, hebergement sans question) ===
+[OK] renommage Archiveo (12 fichiers texte) ; installateur : anciens raccourcis Archivéo supprimes ; chemins de donnees inchanges (aucune dependance au nom d'affichage)
+[OK] github_setup.py avec un faux GitHub CLI : outils verifies, connexion, identite Git (login + adresse noreply), choix du nom de depot libre, creation du depot public + push, permissions workflows, Pages, description ; publier : 'rien de nouveau' sans changement, numero 12.7 -> 12.8 automatique avec changement (CHANGELOG, commit, push verifie)
+[OK] page de telechargement generee (liens latest/download, nouveautes, date) ; workflow release.yml : 4 jobs (detecter, tests, publier, page), YAML valide ; 24 tests unitaires OK
+[NON EXECUTE] GitHub reel (connexion, creation du depot, Actions Windows, Inno Setup, Pages), winget, installation d'une mise a jour sur un exe compile
+
+=== 12.8 (bulletins de paie : net a payer) ===
+[OK] cause reproduite avec l'ancien code : 6 dispositions sur 9 donnaient le brut (2 850,00 / 2 100,00), net imposable (2 301,50) ou rien ; corrigees (9 sur 9) : colonnes verticales, intitules en ligne + valeurs dessous, 4 colonnes, moins de valeurs que d'intitules, (en euros) intercale, ancien bulletin, net a percevoir
+[OK] factures en colonnes (Total HT / TVA / Total TTC puis valeurs) : 84,60 ; regressions montants abimes, releves, clients, apprentissage ; 26 tests unitaires OK
+[NON EXECUTE] vrais bulletins de paie, scanner, relecture des bulletins deja archives dans l'interface
+
+=== 12.9 (verification des mises a jour au demarrage) ===
+[OK] sans adresse : invitation a configurer, aucune verification ; avec adresse (dupont/Archiveo -> URL GitHub deduite) : verification a CHAQUE demarrage ; option decochee : aucune ; echec / a jour / disponible : message en barre d'etat + last_update_result
+[OK] normalize_update_url : 5 formes d'adresse GitHub, update.json / dossiers locaux inchanges ; github_setup ecrit et versionne assets/update_url.txt (setup avec faux GitHub CLI : fichier present dans le depot distant) ; 28 tests OK
+[NON EXECUTE] verification reelle sur github.com (reseau), exe compile, publier.bat sur un vrai depot
+
+=== 12.10 (mises a jour de A a Z) ===
+[OK] script d'application : /XD Data remplace par le dossier Data de la racine (APP, NEW, BAK) ; rollback : purge de la sauvegarde desactivee ; retour arriere (list_app_backups, rollback_update : plus recente sauvegarde choisie, script ecrit et lance, erreur claire sans sauvegarde)
+[OK] message apres mise a jour (1er lancement silencieux, 12.9 -> 12.10 avec nouveautes, pas de repetition, retour arriere signale) ; github_setup --adresse (sans depot : message ; avec depot : assets/update_url.txt ecrit) appele par build_exe.bat ; 30 tests OK
+[NON EXECUTE] robocopy / cmd sous Windows, installation reelle d'une mise a jour sur un exe compile, verification sur github.com
+
+=== 12.11 (ARCHIVEO_TOUT_AUTOMATIQUE.bat) ===
+[OK] flux complet avec faux GitHub CLI / faux build / faux Inno Setup : environnement, outils, compte, depot, installateur (taille, SHA-256), suivi GitHub (release) ; scenario echec : compilation locale en echec ET compilation GitHub en echec -> etapes independantes, extrait du journal GitHub (ModuleNotFoundError) dans le journal, code retour 1 ; scenario non connecte : connexion lancee puis suite ; suivi par empreinte de commit ; 32 tests OK
+[OK] journal : un fichier par lancement + dernier.log + demarrage.log (bat), 27 commandes journalisees dans le scenario de test
+[NON EXECUTE] winget / Python / Inno Setup / GitHub reels, build_exe.bat sous Windows, navigateur (connexion), notification
+
+=== 12.12 (diagnostic 404) ===
+[OK] diagnose_update (API GitHub simulee) : depot introuvable/prive, aucune release, compilation en cours, compilation echouee, release sans update.json, release OK, GitHub injoignable, adresse hors GitHub ; sonde finale update.json (OK / 404) ; 33 tests OK
+[NON EXECUTE] appels reels a api.github.com, interface Qt (bouton Diagnostic)
+
+=== 13.0 (fiabilite, alertes, telephone, Factur-X, interface epuree) ===
+[OK] Factur-X : XML CII lu (numero, date, vendeur, client, montant 1 234,50), refus des entites XML (DOCTYPE/ENTITY), PDF simule avec XML embarque ; analyze_pdf prend les champs du XML
+[OK] fiabilite : taux par champ sur documents de test, ecart detecte (valeur validee 999,99 vs relecture 84,60), periode seule (fiche de paie) comparee au mois, export CSV
+[OK] alertes : montant inhabituel (+56 %), document manquant (EDF le 24/12, Free), fiche de paie du 30 non signalee avant le 28, alerte ignoree memorisee, base vide : bloc masque
+[OK] serveur telephone (127.0.0.1, vrais appels HTTP) : page, mauvais jeton 404, 2 photos -> 1 PDF 2 pages, PDF direct, une photo par document, texte refuse 400, trop gros 413, arret
+[OK] interface (faux Qt) : sidebar, topbar, tableau de bord, documents, outils construits sans erreur ; groupe Plus replie/deplie (goto), A classer masque si 0, total des valeurs sous la recherche ; 42 tests
+[NON EXECUTE] rendu reel Qt / Windows, telephone reel, pare-feu Windows, qrcode installe, vrais bulletins et vraies factures Factur-X
+
+=== 13.1 (diagnostic de publication, autorisation workflow, Python de GitHub) ===
+[OK] diagnose_update cible release.yml : workflow absent, jamais demarre, en cours, echec avec etape (Compilation (PyInstaller)), succes avec publication ignoree ; 42 tests OK
+[OK] flux tout automatique (faux GitHub CLI) : jeton sans « workflow » -> gh auth refresh -s workflow ; gh workflow list controle « Publier une version » ; gh run list --workflow release.yml ; release.yml YAML valide (ARCHIVEO_PY, trace de la version de Python) ; build_exe.bat obeit a ARCHIVEO_PY
+[NON EXECUTE] GitHub Actions reel (cause exacte chez vous non observee : page Actions du depot inaccessible depuis ici), Python de l'image GitHub, gh reel
+
+=== 13.2 (doublons a quatre niveaux) ===
+[OK] pair_verdict : meme fichier, meme texte (fichier different), rescan avec bruit OCR (tres probable), chiffre mal lu, numero abime (O/0), facture du mois suivant (aucun doublon), meme numero + montants differents (possible), mise en page seule (possible) ; find_existing a l'import ; duplicate_groups (groupe identique + rescan, meilleur scan en premier) ; ensure_fingerprints (5 puis 0) ; 2 006 documents : 5,3 s ; rescan retrouve parmi 2 006 documents en 0,01 s
+[OK] interface (faux Qt) : onglet Doublons construit, dialogue de rangement avec bandeau « tres probable » (raison + bouton ouvrir) ; 46 tests OK
+[NON EXECUTE] empreinte de mise en page sur de vrais PDF (PyMuPDF reel), rendu Qt reel, vrais doublons de votre base
+
+=== 13.3 (installation de la mise a jour) ===
+[OK] script .bat genere : attente par PID (tasklist CSV, find avec guillemets), taskkill /F apres 15 s, robocopy /R:3 /W:2, sous-programme de journal, fichier resultat ok/echec, restauration ; ASCII seulement ; apply_update : dossier modifiable, _internal present ; read_update_result (consomme) ; 47 tests OK
+[NON EXECUTE] cmd / robocopy / taskkill sous Windows, exe compile, antivirus

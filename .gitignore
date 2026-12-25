@@ -1,0 +1,20 @@
+# Archivéo : ne jamais publier les données personnelles ni les fichiers générés
+Data/
+*.db
+*.db-wal
+*.db-shm
+Archiveo.log
+Archiveo_Application/
+installateur/
+publication/
+build/
+dist/
+_build/
+_dist/
+__pycache__/
+*.pyc
+assets/tessdata/
+release_notes.md
+.venv/
+venv/
+Journal_Automatique/

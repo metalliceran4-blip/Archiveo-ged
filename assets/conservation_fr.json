@@ -1,0 +1,1309 @@
+{
+ "source": "Service-Public.gouv.fr - Durée de conservation des papiers (DILA, Premier ministre)",
+ "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19134",
+ "verifie_le": "2026-12-13",
+ "avertissement": "Durées minimales indicatives pour les particuliers, ne couvrant pas tous les cas de figure.",
+ "regles": [
+  {
+   "id": "ass_contrat",
+   "theme": "Assurance",
+   "nom": "Contrat d'assurance (habitation, auto, responsabilité civile)",
+   "mots": [
+    "contrat d'assurance",
+    "conditions particulières",
+    "police d'assurance",
+    "conditions générales d'assurance"
+   ],
+   "mode": "years_event",
+   "annees": 2,
+   "jours": 0,
+   "evenement": "clôture du contrat",
+   "duree": "2 ans à partir de la clôture du contrat",
+   "precisions": "Délai pour agir : 2 ans à compter de l'événement ; 5 ans pour sécheresse reconnue catastrophe naturelle ; 10 ans après consolidation d'un dommage corporel.",
+   "rangement": "Assurance"
+  },
+  {
+   "id": "ass_quittance",
+   "theme": "Assurance",
+   "nom": "Quittance, avis d'échéance, courrier de résiliation, preuve de règlement (assurance)",
+   "mots": [
+    "avis d'échéance",
+    "quittance d'assurance",
+    "résiliation d'assurance",
+    "lettre de résiliation"
+   ],
+   "mode": "years_doc",
+   "annees": 2,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Date du document + 2 ans",
+   "precisions": "",
+   "rangement": "Assurance"
+  },
+  {
+   "id": "ass_releve_info",
+   "theme": "Assurance",
+   "nom": "Relevé d'informations automobile",
+   "mots": [
+    "relevé d'informations",
+    "relevé d'information"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "Indique le coefficient bonus-malus.",
+   "rangement": "Assurance"
+  },
+  {
+   "id": "ass_vie",
+   "theme": "Assurance",
+   "nom": "Contrat d'assurance-vie",
+   "mots": [
+    "assurance-vie",
+    "assurance vie"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "Le délai de prescription varie selon que vous êtes souscripteur, assuré ou bénéficiaire.",
+   "rangement": "Assurance"
+  },
+  {
+   "id": "ban_cheque",
+   "theme": "Banque",
+   "nom": "Chèque à encaisser",
+   "mots": [
+    "chèque à encaisser",
+    "chèque de banque"
+   ],
+   "mode": "years_doc",
+   "annees": 1,
+   "jours": 8,
+   "evenement": "",
+   "duree": "1 an et 8 jours",
+   "precisions": "Passé ce délai, le chèque ne peut plus être encaissé mais la dette reste due.",
+   "rangement": "Banque"
+  },
+  {
+   "id": "ban_convention",
+   "theme": "Banque",
+   "nom": "Convention d'ouverture de compte (compte courant, PEL, livret A...)",
+   "mots": [
+    "convention d'ouverture de compte",
+    "convention de compte",
+    "ouverture de compte"
+   ],
+   "mode": "years_event",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "clôture du compte",
+   "duree": "5 ans à partir de la clôture du compte",
+   "precisions": "",
+   "rangement": "Banque"
+  },
+  {
+   "id": "ban_releve",
+   "theme": "Banque",
+   "nom": "Relevé de compte, talon de chèque",
+   "mots": [
+    "relevé de compte",
+    "relevé bancaire",
+    "talon de chèque",
+    "relevé d'identité bancaire",
+    "relevé de comptes",
+    "extrait de compte",
+    "relevé de compte courant",
+    "relevé de livret",
+    "relevé de votre compte"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans à partir de la date de l'opération",
+   "precisions": "Un débit frauduleux doit être contesté dans un délai maximum de 13 mois.",
+   "rangement": "Banque"
+  },
+  {
+   "id": "ban_ticket",
+   "theme": "Banque",
+   "nom": "Ticket de carte bancaire (paiement et retrait)",
+   "mots": [
+    "ticket de carte bancaire",
+    "ticket cb",
+    "ticket de retrait"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "réception du relevé de compte",
+   "duree": "Jusqu'à réception du relevé de compte où figure le solde",
+   "precisions": "Un débit frauduleux doit être contesté dans un délai maximum de 13 mois.",
+   "rangement": "Banque"
+  },
+  {
+   "id": "ban_credit",
+   "theme": "Banque",
+   "nom": "Contrat de crédit (immobilier ou consommation) et justificatifs",
+   "mots": [
+    "contrat de crédit",
+    "offre de prêt",
+    "offre de crédit",
+    "tableau d'amortissement",
+    "crédit immobilier",
+    "crédit à la consommation"
+   ],
+   "mode": "years_event",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "clôture du prêt",
+   "duree": "5 ans à partir de la clôture du prêt",
+   "precisions": "Crédit à la consommation : l'établissement a 2 ans pour agir en cas de défaillance.",
+   "rangement": "Banque"
+  },
+  {
+   "id": "imp_ir",
+   "theme": "Impôts",
+   "nom": "Impôt sur le revenu : déclaration, avis d'imposition, justificatifs",
+   "mots": [
+    "avis d'impôt sur le revenu",
+    "avis d'imposition",
+    "déclaration de revenus",
+    "déclaration des revenus",
+    "impôt sur le revenu"
+   ],
+   "mode": "fiscal",
+   "annees": 2,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Jusqu'au 31 décembre de la 2e année suivant la mise en recouvrement",
+   "precisions": "Délai de réclamation. L'administration a aussi un délai de reprise qui varie selon votre situation. Exemple : jusqu'au 31/12/2028 pour un impôt mis en recouvrement en 2026.",
+   "rangement": "Impôts"
+  },
+  {
+   "id": "imp_locaux",
+   "theme": "Impôts",
+   "nom": "Impôts locaux : taxe foncière, taxe d'habitation (résidence secondaire), taxe logements vacants",
+   "mots": [
+    "taxe foncière",
+    "taxe d'habitation",
+    "taxe sur les logements vacants",
+    "impôts locaux"
+   ],
+   "mode": "fiscal",
+   "annees": 1,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Jusqu'au 31 décembre de l'année suivant la mise en recouvrement",
+   "precisions": "Délai de reprise de 3 ans en cas d'exonération, dégrèvement ou abattement rectifié. Exemple : jusqu'au 31/12/2027 pour 2026.",
+   "rangement": "Impôts"
+  },
+  {
+   "id": "imp_ifi",
+   "theme": "Impôts",
+   "nom": "Impôt sur la fortune immobilière : déclaration, avis, justificatifs",
+   "mots": [
+    "impôt sur la fortune immobilière",
+    "avis d'ifi",
+    "déclaration ifi",
+    "\\bifi\\b"
+   ],
+   "mode": "fiscal",
+   "annees": 2,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Jusqu'au 31 décembre de la 2e année suivant la mise en recouvrement",
+   "precisions": "Délai de reprise de 6 ans (absence de déclaration) ou 10 ans (irrégularités, biens à l'étranger).",
+   "rangement": "Impôts"
+  },
+  {
+   "id": "imp_succession",
+   "theme": "Impôts",
+   "nom": "Droits de succession : déclaration et justificatifs",
+   "mots": [
+    "déclaration de succession",
+    "droits de succession",
+    "acte de notoriété"
+   ],
+   "mode": "fiscal",
+   "annees": 3,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Jusqu'au 31 décembre de la 3e année suivant le dépôt de la déclaration",
+   "precisions": "Il peut être utile de conserver ces documents de manière permanente. Contrôle possible jusqu'au 31/12 de la 6e année suivant le décès si pas de déclaration.",
+   "rangement": "Impôts"
+  },
+  {
+   "id": "con_facture",
+   "theme": "Consommation",
+   "nom": "Facture d'achat (électroménager, meuble, téléviseur...)",
+   "mots": [
+    "facture"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans à partir de la date d'achat",
+   "precisions": "Peut être conservée plus longtemps : preuve en cas de vol ou de sinistre.",
+   "rangement": "Factures",
+   "generique": true
+  },
+  {
+   "id": "con_garantie",
+   "theme": "Consommation",
+   "nom": "Justificatif d'achat : bon de livraison, ticket de caisse, garantie",
+   "mots": [
+    "bon de livraison",
+    "ticket de caisse",
+    "certificat de garantie",
+    "bon de garantie"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "fin de la garantie",
+   "duree": "Jusqu'à la fin de la garantie",
+   "precisions": "Garantie de conformité : 2 ans après la délivrance. Vices cachés : 2 ans après la découverte, 20 ans maximum après la vente.",
+   "rangement": "Factures"
+  },
+  {
+   "id": "log_energie",
+   "theme": "Logement",
+   "nom": "Facture d'électricité, de gaz",
+   "mots": [
+    "facture d'électricité",
+    "facture de gaz",
+    "facture d'énergie",
+    "edf",
+    "engie",
+    "enedis",
+    "totalenergies",
+    "total energies"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Le fournisseur d'énergie a 2 ans pour réclamer un paiement.",
+   "rangement": "Factures"
+  },
+  {
+   "id": "log_eau",
+   "theme": "Logement",
+   "nom": "Facture d'eau",
+   "mots": [
+    "facture d'eau",
+    "veolia",
+    "suez",
+    "service des eaux"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Le fournisseur a 4 ans (public) ou 2 ans (privé) pour réclamer un paiement.",
+   "rangement": "Factures"
+  },
+  {
+   "id": "log_telecom",
+   "theme": "Logement",
+   "nom": "Facture de téléphone fixe et mobile, facture internet",
+   "mots": [
+    "facture internet",
+    "facture de téléphone",
+    "facture mobile",
+    "forfait mobile",
+    "orange",
+    "sfr",
+    "bouygues telecom",
+    "free mobile",
+    "freebox"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "",
+   "rangement": "Factures"
+  },
+  {
+   "id": "log_box",
+   "theme": "Logement",
+   "nom": "Preuve de restitution de matériel (box)",
+   "mots": [
+    "restitution de matériel",
+    "restitution de la box",
+    "accusé de réception de la box"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Exemples : reçu, accusé de réception, email de confirmation.",
+   "rangement": "Factures"
+  },
+  {
+   "id": "log_petits_travaux",
+   "theme": "Logement",
+   "nom": "Facture liée aux petits travaux (fenêtres...)",
+   "mots": [
+    "petits travaux",
+    "remplacement de fenêtres",
+    "facture de travaux"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Garantie des équipements : 2 ans à compter de la réception des travaux.",
+   "rangement": "Factures"
+  },
+  {
+   "id": "log_gros_travaux",
+   "theme": "Logement",
+   "nom": "Facture liée aux gros travaux",
+   "mots": [
+    "gros travaux",
+    "gros œuvre",
+    "gros oeuvre",
+    "agrandissement",
+    "construction",
+    "salle de bain"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "vente ou sortie du logement",
+   "duree": "10 ans pour le gros œuvre ; durée de conservation du logement pour construction, reconstruction, agrandissement, amélioration",
+   "precisions": "Prises en compte pour le calcul de la plus-value immobilière en cas de vente.",
+   "rangement": "Factures"
+  },
+  {
+   "id": "log_ramonage",
+   "theme": "Logement",
+   "nom": "Attestation de ramonage",
+   "mots": [
+    "ramonage"
+   ],
+   "mode": "years_doc",
+   "annees": 2,
+   "jours": 0,
+   "evenement": "",
+   "duree": "2 ans",
+   "precisions": "Utile de conserver au moins 5 ans comme preuve en cas de sinistre (voir contrat d'assurance habitation).",
+   "rangement": "Assurance"
+  },
+  {
+   "id": "log_chaudiere",
+   "theme": "Logement",
+   "nom": "Attestation d'entretien annuel d'une chaudière",
+   "mots": [
+    "entretien de chaudière",
+    "entretien chaudière",
+    "attestation d'entretien"
+   ],
+   "mode": "years_doc",
+   "annees": 2,
+   "jours": 0,
+   "evenement": "",
+   "duree": "2 ans",
+   "precisions": "Utile de conserver au moins 5 ans, voire toute la durée de vie de la chaudière.",
+   "rangement": "Assurance"
+  },
+  {
+   "id": "log_dpe",
+   "theme": "Logement",
+   "nom": "Diagnostic de performance énergétique (DPE)",
+   "mots": [
+    "diagnostic de performance énergétique",
+    "\\bdpe\\b"
+   ],
+   "mode": "years_doc",
+   "annees": 10,
+   "jours": 0,
+   "evenement": "",
+   "duree": "10 ans pour un DPE réalisé à partir du 1er juillet 2021",
+   "precisions": "La validité des autres diagnostics immobiliers (amiante, gaz, électricité...) est variable.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "log_acte_vente",
+   "theme": "Logement",
+   "nom": "Acte de vente (titre de propriété)",
+   "mots": [
+    "acte de vente",
+    "titre de propriété",
+    "acte d'achat",
+    "acte authentique"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "Copie possible auprès du notaire détenteur de la minute.",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "log_copro",
+   "theme": "Logement",
+   "nom": "Charges de copropriété, correspondances avec le syndic, PV d'assemblée générale",
+   "mots": [
+    "charges de copropriété",
+    "appel de fonds",
+    "syndic",
+    "procès-verbal d'assemblée",
+    "assemblée générale de copropriété"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Délai de contestation d'une décision d'AG : 2 mois après notification du PV.",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "log_bail",
+   "theme": "Logement",
+   "nom": "Contrat de location, état des lieux, quittance de loyer",
+   "mots": [
+    "contrat de location",
+    "bail d'habitation",
+    "état des lieux",
+    "quittance de loyer"
+   ],
+   "mode": "years_event",
+   "annees": 3,
+   "jours": 0,
+   "evenement": "fin de la location",
+   "duree": "Durée de la location + 3 ans",
+   "precisions": "S'applique à une résidence principale (vide ou meublée).",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "log_revision_loyer",
+   "theme": "Logement",
+   "nom": "Courrier de révision de loyer",
+   "mots": [
+    "révision de loyer",
+    "révision du loyer"
+   ],
+   "mode": "years_event",
+   "annees": 3,
+   "jours": 0,
+   "evenement": "fin de la location",
+   "duree": "Durée de la location + 3 ans",
+   "precisions": "",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "log_inventaire",
+   "theme": "Logement",
+   "nom": "Inventaire du mobilier (location meublée)",
+   "mots": [
+    "inventaire du mobilier",
+    "inventaire mobilier"
+   ],
+   "mode": "years_event",
+   "annees": 3,
+   "jours": 0,
+   "evenement": "fin de la location",
+   "duree": "Durée de la location + 3 ans",
+   "precisions": "",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "log_apl",
+   "theme": "Logement",
+   "nom": "Justificatif de versement de l'APL",
+   "mots": [
+    "aide personnalisée au logement",
+    "\\bapl\\b"
+   ],
+   "mode": "years_event",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "fin des droits",
+   "duree": "Jusqu'à la fin de vos droits + 5 ans",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "log_demenagement",
+   "theme": "Logement",
+   "nom": "Contrat de déménagement",
+   "mots": [
+    "contrat de déménagement",
+    "déménageur"
+   ],
+   "mode": "years_doc",
+   "annees": 1,
+   "jours": 0,
+   "evenement": "",
+   "duree": "1 an",
+   "precisions": "Délai pour agir contre un déménageur : 1 an si le contrat comprend du transport.",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "veh_contravention",
+   "theme": "Véhicule",
+   "nom": "Notification d'une contravention",
+   "mots": [
+    "avis de contravention",
+    "contravention",
+    "amende forfaitaire",
+    "avis d'amende"
+   ],
+   "mode": "years_event",
+   "annees": 3,
+   "jours": 0,
+   "evenement": "décision définitive",
+   "duree": "3 ans à compter de la date où la décision est devenue définitive",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "veh_delit",
+   "theme": "Véhicule",
+   "nom": "Notification d'un délit routier (ex. excès de vitesse d'au moins 50 km/h)",
+   "mots": [
+    "délit routier",
+    "excès de vitesse de 50"
+   ],
+   "mode": "years_event",
+   "annees": 6,
+   "jours": 0,
+   "evenement": "décision définitive",
+   "duree": "6 ans à compter de la date où la décision est devenue définitive",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "veh_facture",
+   "theme": "Véhicule",
+   "nom": "Facture véhicule : achat, réparation...",
+   "mots": [
+    "facture garage",
+    "réparation véhicule",
+    "facture de réparation",
+    "achat véhicule",
+    "achat de véhicule",
+    "contrôle technique"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "revente ou sortie du véhicule",
+   "duree": "Durée de conservation du véhicule",
+   "precisions": "+ 2 ans en cas de revente (garantie des vices cachés).",
+   "rangement": "Factures"
+  },
+  {
+   "id": "veh_cepc",
+   "theme": "Véhicule",
+   "nom": "Certificat d'examen du permis de conduire (CEPC)",
+   "mots": [
+    "certificat d'examen du permis",
+    "cepc"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "réception du permis",
+   "duree": "Jusqu'à réception du permis",
+   "precisions": "Le CEPC est valable 4 mois à compter du jour de l'examen.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "veh_cession",
+   "theme": "Véhicule",
+   "nom": "Certificat de cession du véhicule",
+   "mots": [
+    "certificat de cession",
+    "certificat de vente du véhicule"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "revente ou sortie du véhicule",
+   "duree": "Durée de conservation du véhicule",
+   "precisions": "Utile à l'acheteur en cas de litige avec l'ancien propriétaire.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "fam_etat_civil",
+   "theme": "Famille",
+   "nom": "Acte d'état civil (copie intégrale et extrait)",
+   "mots": [
+    "acte de naissance",
+    "acte de mariage",
+    "acte de décès",
+    "extrait d'acte",
+    "acte d'état civil",
+    "copie intégrale"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "Certaines procédures nécessitent un acte récent.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "fam_caf",
+   "theme": "Famille",
+   "nom": "Avis de versement d'allocations familiales",
+   "mots": [
+    "allocations familiales",
+    "avis de versement",
+    "\\bcaf\\b",
+    "prestations familiales"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "2 ans pour agir si vous n'avez pas perçu le bon montant ; la Caf a 2 ans pour réclamer un trop-perçu (5 ans en cas de fraude).",
+   "rangement": "Divers"
+  },
+  {
+   "id": "fam_invalidite",
+   "theme": "Famille",
+   "nom": "Carte d'invalidité d'un enfant",
+   "mots": [
+    "carte d'invalidité",
+    "carte mobilité inclusion"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "liquidation de la retraite",
+   "duree": "Jusqu'à la liquidation de la retraite",
+   "precisions": "Permet de recevoir une majoration : conservez les justificatifs.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "fam_jugement",
+   "theme": "Famille",
+   "nom": "Jugement de divorce, jugement d'adoption",
+   "mots": [
+    "jugement de divorce",
+    "jugement d'adoption",
+    "convention de divorce"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "En cas de perte, copie auprès du tribunal.",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "fam_reconnaissance",
+   "theme": "Famille",
+   "nom": "Acte de reconnaissance d'un enfant",
+   "mots": [
+    "acte de reconnaissance"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "fam_mariage",
+   "theme": "Famille",
+   "nom": "Contrat de mariage (biens apportés, donation, legs)",
+   "mots": [
+    "contrat de mariage"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "En cas de perte, s'adresser au notaire qui l'a établi.",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "fam_pacs",
+   "theme": "Famille",
+   "nom": "Convention de Pacs",
+   "mots": [
+    "convention de pacs",
+    "pacte civil de solidarité"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "La mairie ne conserve pas de copie.",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "fam_livret",
+   "theme": "Famille",
+   "nom": "Livret de famille",
+   "mots": [
+    "livret de famille"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "Duplicata possible en mairie.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "sco_facture",
+   "theme": "Scolarité",
+   "nom": "Facture scolaire : cantine, garderie, périscolaire, transport, fournitures",
+   "mots": [
+    "cantine",
+    "garderie",
+    "périscolaire",
+    "fournitures scolaires",
+    "transport scolaire"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Le délai pour contester une facture va de 2 mois à 2 ans selon l'émetteur.",
+   "rangement": "Factures"
+  },
+  {
+   "id": "sco_livret",
+   "theme": "Scolarité",
+   "nom": "Livret scolaire (primaire, collège, lycée)",
+   "mots": [
+    "livret scolaire"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "fin des études",
+   "duree": "Jusqu'à la fin des études",
+   "precisions": "Numérique : consultable et téléchargeable en ligne.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "sco_bourse",
+   "theme": "Scolarité",
+   "nom": "Justificatif d'une bourse ou d'une aide financière",
+   "mots": [
+    "bourse",
+    "crous",
+    "aide financière"
+   ],
+   "mode": "years_event",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "fin des études",
+   "duree": "Fin des études + 5 ans",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "sco_certificat",
+   "theme": "Scolarité",
+   "nom": "Certificat de scolarité",
+   "mots": [
+    "certificat de scolarité"
+   ],
+   "mode": "years_event",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "fin des études",
+   "duree": "Fin des études + 5 ans",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "sco_notes",
+   "theme": "Scolarité",
+   "nom": "Relevé de notes d'études supérieures",
+   "mots": [
+    "relevé de notes"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "sco_diplome",
+   "theme": "Scolarité",
+   "nom": "Diplôme",
+   "mots": [
+    "diplôme"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "En cas de perte, une preuve de réussite peut être demandée.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "san_ordonnance",
+   "theme": "Santé",
+   "nom": "Ordonnance",
+   "mots": [
+    "ordonnance"
+   ],
+   "mode": "years_doc",
+   "annees": 1,
+   "jours": 0,
+   "evenement": "",
+   "duree": "1 an (sauf lunettes et audioprothèses)",
+   "precisions": "Lunettes : 1 an (moins de 16 ans), 5 ans (16 à 42 ans), 3 ans (43 ans et plus). Pas de délai pour les audioprothèses.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "san_feuille_soins",
+   "theme": "Santé",
+   "nom": "Feuille de soins",
+   "mots": [
+    "feuille de soins"
+   ],
+   "mode": "years_doc",
+   "annees": 2,
+   "jours": 0,
+   "evenement": "",
+   "duree": "2 ans",
+   "precisions": "Maladie : 2 ans à partir de la date du soin, jusqu'à la fin du même trimestre civil. Feuille ≤ 100 € via Compte ameli : 27 mois.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "san_remboursement",
+   "theme": "Santé",
+   "nom": "Relevé de remboursement d'assurance maladie et maternité",
+   "mots": [
+    "relevé de remboursement",
+    "décompte de remboursement",
+    "remboursement assurance maladie",
+    "ameli"
+   ],
+   "mode": "years_doc",
+   "annees": 2,
+   "jours": 0,
+   "evenement": "",
+   "duree": "2 ans",
+   "precisions": "Délai de reprise du trop-perçu ; 5 ans en cas de fraude ou fausse déclaration.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "san_mutuelle",
+   "theme": "Santé",
+   "nom": "Carte de mutuelle, relevé de remboursement mutuelle",
+   "mots": [
+    "carte de mutuelle",
+    "mutuelle",
+    "attestation de tiers payant"
+   ],
+   "mode": "variable",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Variable selon l'organisme",
+   "precisions": "Se référer aux délais prévus dans le contrat.",
+   "rangement": "Assurance"
+  },
+  {
+   "id": "san_hopital_public",
+   "theme": "Santé",
+   "nom": "Facture d'un hôpital public",
+   "mots": [
+    "hôpital",
+    "centre hospitalier",
+    "\\bchu\\b",
+    "assistance publique"
+   ],
+   "mode": "years_doc",
+   "annees": 4,
+   "jours": 0,
+   "evenement": "",
+   "duree": "4 ans",
+   "precisions": "",
+   "rangement": "Factures"
+  },
+  {
+   "id": "san_clinique",
+   "theme": "Santé",
+   "nom": "Facture d'un établissement de santé privé",
+   "mots": [
+    "clinique",
+    "établissement de santé privé"
+   ],
+   "mode": "years_doc",
+   "annees": 2,
+   "jours": 0,
+   "evenement": "",
+   "duree": "2 ans",
+   "precisions": "",
+   "rangement": "Factures"
+  },
+  {
+   "id": "san_ij",
+   "theme": "Santé",
+   "nom": "Preuve du versement d'indemnités journalières",
+   "mots": [
+    "indemnités journalières",
+    "indemnites journalieres"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "liquidation de la retraite",
+   "duree": "Jusqu'à la liquidation des droits à la retraite",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "san_carnet",
+   "theme": "Santé",
+   "nom": "Carnet de vaccination, carte de groupe sanguin, carnet de santé",
+   "mots": [
+    "carnet de vaccination",
+    "groupe sanguin",
+    "carnet de santé"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "san_certificat",
+   "theme": "Santé",
+   "nom": "Certificat médical, examen médical (radiographie...)",
+   "mots": [
+    "certificat médical",
+    "radiographie",
+    "compte rendu d'examen",
+    "compte-rendu d'examen"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "Utiles en cas de rechute ou d'aggravation de l'état de santé.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "tra_bulletin",
+   "theme": "Travail et retraite",
+   "nom": "Bulletin de salaire",
+   "mots": [
+    "bulletin de paie",
+    "bulletin de salaire",
+    "bulletin de paye",
+    "fiche de paie",
+    "net à payer avant impôt"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "liquidation de la retraite",
+   "duree": "Jusqu'à la liquidation de la retraite",
+   "precisions": "Utile de garder les bulletins après le départ à la retraite (rente en cas de maladie professionnelle).",
+   "rangement": "Fiches de paie"
+  },
+  {
+   "id": "tra_contrat",
+   "theme": "Travail et retraite",
+   "nom": "Contrat de travail, certificat de travail",
+   "mots": [
+    "contrat de travail",
+    "certificat de travail",
+    "avenant au contrat de travail",
+    "contrat à durée"
+   ],
+   "mode": "event_only",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "liquidation de la retraite",
+   "duree": "Jusqu'à la liquidation de la retraite",
+   "precisions": "",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "tra_solde",
+   "theme": "Travail et retraite",
+   "nom": "Solde de tout compte",
+   "mots": [
+    "solde de tout compte"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Le délai de contestation dépend de la signature ou non du reçu.",
+   "rangement": "Fiches de paie"
+  },
+  {
+   "id": "tra_francetravail",
+   "theme": "Travail et retraite",
+   "nom": "Attestation France Travail (ex-Pôle emploi)",
+   "mots": [
+    "attestation france travail",
+    "attestation pôle emploi",
+    "attestation pole emploi",
+    "attestation employeur destinée"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Utile jusqu'à la liquidation de la retraite pour le calcul des droits.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "tra_epargne",
+   "theme": "Travail et retraite",
+   "nom": "État récapitulatif de l'épargne salariale (PEE, Perco, PER)",
+   "mots": [
+    "épargne salariale",
+    "plan d'épargne entreprise",
+    "plan d'épargne retraite",
+    "perco"
+   ],
+   "mode": "years_event",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "clôture du contrat",
+   "duree": "Jusqu'à la clôture du contrat + 5 ans",
+   "precisions": "",
+   "rangement": "Banque"
+  },
+  {
+   "id": "tra_chomage",
+   "theme": "Travail et retraite",
+   "nom": "Justificatif de versement d'allocations chômage",
+   "mots": [
+    "allocations chômage",
+    "allocation de retour à l'emploi",
+    "relevé de paiement france travail"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Utile jusqu'à la liquidation de la retraite.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "tra_pension",
+   "theme": "Travail et retraite",
+   "nom": "Bulletin de paiement de la pension de retraite, titre de pension",
+   "mots": [
+    "pension de retraite",
+    "titre de pension",
+    "bulletin de pension"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "Utile pour le calcul des droits à la pension de réversion.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "emp_bulletin",
+   "theme": "Particulier employeur",
+   "nom": "Bulletin de paye du salarié (particulier employeur)",
+   "mots": [
+    "cesu",
+    "pajemploi",
+    "salarié à domicile",
+    "employé de maison"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "Double papier ou électronique.",
+   "rangement": "Fiches de paie"
+  },
+  {
+   "id": "emp_contrat",
+   "theme": "Particulier employeur",
+   "nom": "Contrat de travail du salarié (particulier employeur)",
+   "mots": [
+    "contrat de travail du salarié à domicile",
+    "contrat d'assistante maternelle",
+    "contrat de garde d'enfant"
+   ],
+   "mode": "years_event",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "fin du contrat de travail",
+   "duree": "5 ans à partir de la fin du contrat de travail",
+   "precisions": "",
+   "rangement": "Contrats"
+  },
+  {
+   "id": "emp_charges",
+   "theme": "Particulier employeur",
+   "nom": "Document relatif aux charges sociales (particulier employeur)",
+   "mots": [
+    "charges sociales",
+    "cotisations urssaf",
+    "urssaf"
+   ],
+   "mode": "years_doc",
+   "annees": 3,
+   "jours": 0,
+   "evenement": "",
+   "duree": "3 ans",
+   "precisions": "En cas de contrôle.",
+   "rangement": "Impôts"
+  },
+  {
+   "id": "emp_horaires",
+   "theme": "Particulier employeur",
+   "nom": "Comptabilisation des horaires du salarié",
+   "mots": [
+    "décompte des horaires",
+    "comptabilisation des horaires",
+    "relevé d'heures"
+   ],
+   "mode": "years_doc",
+   "annees": 3,
+   "jours": 0,
+   "evenement": "",
+   "duree": "3 ans",
+   "precisions": "En cas de litige.",
+   "rangement": "Divers"
+  },
+  {
+   "id": "emp_at",
+   "theme": "Particulier employeur",
+   "nom": "Déclaration d'accident du travail auprès de la CPAM",
+   "mots": [
+    "déclaration d'accident du travail",
+    "accident du travail"
+   ],
+   "mode": "years_doc",
+   "annees": 5,
+   "jours": 0,
+   "evenement": "",
+   "duree": "5 ans",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "emp_credit_impot",
+   "theme": "Particulier employeur",
+   "nom": "Justificatif du crédit d'impôt pour l'emploi d'un salarié à domicile",
+   "mots": [
+    "crédit d'impôt emploi",
+    "attestation fiscale cesu",
+    "attestation fiscale",
+    "emploi d'un salarié à domicile"
+   ],
+   "mode": "fiscal",
+   "annees": 3,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Jusqu'à la fin de la 3e année suivant celle pour laquelle l'imposition est due",
+   "precisions": "Correspond au droit de reprise de l'administration.",
+   "rangement": "Impôts"
+  },
+  {
+   "id": "emp_solde",
+   "theme": "Particulier employeur",
+   "nom": "Solde de tout compte (particulier employeur)",
+   "mots": [
+    "solde de tout compte du salarié à domicile"
+   ],
+   "mode": "years_doc",
+   "annees": 3,
+   "jours": 0,
+   "evenement": "",
+   "duree": "3 ans",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "mil_combattant",
+   "theme": "Militaire",
+   "nom": "Carte du combattant",
+   "mots": [
+    "carte du combattant"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "mil_livret",
+   "theme": "Militaire",
+   "nom": "Livret militaire",
+   "mots": [
+    "livret militaire"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "",
+   "rangement": "Divers"
+  },
+  {
+   "id": "mil_attestation",
+   "theme": "Militaire",
+   "nom": "Attestation des services accomplis / état signalétique des services",
+   "mots": [
+    "attestation des services accomplis",
+    "état signalétique des services"
+   ],
+   "mode": "permanent",
+   "annees": 0,
+   "jours": 0,
+   "evenement": "",
+   "duree": "Permanente",
+   "precisions": "Peut être réclamée par les organismes de retraite ou de sécurité sociale.",
+   "rangement": "Divers"
+  }
+ ]
+}

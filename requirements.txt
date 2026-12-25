@@ -1,0 +1,11 @@
+PySide6-Essentials>=6.6
+pymupdf>=1.24
+Pillow>=10
+numpy>=1.26
+rapidocr>=3.5
+onnxruntime>=1.18
+pywin32>=306; sys_platform == "win32"
+zeroconf>=0.130
+pyinstaller>=6.15
+cryptography>=42
+qrcode>=7.4
