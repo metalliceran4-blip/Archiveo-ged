@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Archiveo 13.7 - interface : reconnaissance de style renforcee (90 %), vieux scans, conservation legale, mises a jour, OCR."""
+"""Archiveo 13.9 - interface : reconnaissance de style renforcee (90 %), vieux scans, conservation legale, mises a jour, OCR."""
 import sys, os, re, shutil, datetime, json, threading, subprocess, time
 from pathlib import Path
 import core
@@ -2370,8 +2370,14 @@ class UpdateDialog(QDialog):
             self.status.setText(f"✅ Version {info['version']} disponible ({info.get('date', '')}).")
             self.notes.setPlainText(info.get("notes", "")); self.b_install.setEnabled(True)
         else:
-            self.status.setText(f"Vous êtes à jour (version {APP_VERSION}).")
-            self.notes.setPlainText(""); self.b_install.setEnabled(False)
+            dv, iv = core.vtuple(info["version"]), core.vtuple(APP_VERSION)
+            if dv < iv:
+                self.status.setText(f"⚠ Version en ligne : {info['version']}" + (f" (du {info['date']})" if info.get("date") else "") + f". Votre version {APP_VERSION} est plus récente : elle n'est pas encore publiée en ligne.")
+                self.notes.setPlainText(f"update.json en ligne annonce la version {info['version']}, plus ancienne que la version installée ({APP_VERSION}).\nPour publier la version {APP_VERSION} : lancez ARCHIVEO_TOUT_AUTOMATIQUE.bat (il publie la release depuis votre PC puis vérifie cette adresse).")
+            else:
+                self.status.setText(f"Vous êtes à jour : version installée {APP_VERSION}, version en ligne {info['version']}" + (f" (du {info['date']})." if info.get("date") else "."))
+                self.notes.setPlainText("")
+            self.b_install.setEnabled(False)
 
     def check(self):
         self.save(); self.status.setText("Vérification..."); self.b_check.setEnabled(False)

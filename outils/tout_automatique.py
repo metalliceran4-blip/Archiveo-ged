@@ -342,9 +342,13 @@ def e_publication_directe():
         if sha:
             cmd += ["--target", sha]
         gs.sh(*cmd)
+    gs.sh("gh", "release", "edit", tag, "--draft=false", "--prerelease=false", "--latest", "--repo", slug, check=False)     # « Latest » doit pointer sur CETTE version
     url_maj = f"https://github.com/{slug}/releases/latest/download/update.json"
     man_en_ligne, derniere = None, ""
-    for _ in range(12):
+    for essai in range(12):
+        if essai == 4:
+            info("L'adresse « latest » n'annonce pas encore cette version : « Latest » est réaffirmé sur la release.")
+            gs.sh("gh", "release", "edit", tag, "--latest", "--repo", slug, check=False)
         try:
             with urllib.request.urlopen(urllib.request.Request(url_maj, headers={"User-Agent": "Archiveo-publication"}), timeout=30) as r:
                 man_en_ligne = json.loads(r.read().decode("utf-8-sig"))

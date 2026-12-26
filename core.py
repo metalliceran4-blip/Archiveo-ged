@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Archiveo 13.7 - moteur : chemins, journal, base, OCR + vieux scans, reconnaissance de styles renforcee, conservation legale, mises a jour."""
+"""Archiveo 13.9 - moteur : chemins, journal, base, OCR + vieux scans, reconnaissance de styles renforcee, conservation legale, mises a jour."""
 import re, os, io, sys, json, hashlib, sqlite3, shutil, platform, traceback, zipfile, subprocess, difflib, unicodedata, uuid, time
 import urllib.request, urllib.parse, statistics, functools
 from datetime import datetime, date, timedelta
 from pathlib import Path
 
 APP_NAME = "Archiveo"
-APP_VERSION = "13.7"
+APP_VERSION = "13.9"
 BUILD_DATE = "2026-12-13"
 OCR_LANG = "fra"
 KNOWN_THRESHOLD = 0.90     # >= : style reconnu automatiquement
@@ -1991,7 +1991,34 @@ def _read_bytes(src, timeout=20):
         return r.read()
 
 
+def resolve_manifest_url(url):
+    """GitHub : « releases/latest » suit le drapeau « Latest » de GitHub, qui peut rester sur une ANCIENNE release (ex. 13.2) alors que des versions plus recentes existent.
+    On interroge donc la liste des releases et on prend la PLUS HAUTE version publiee (ni brouillon ni pre-version) qui contient update.json. Repli : l'adresse donnee."""
+    mm = re.match(r"^https://github\.com/([^/]+)/([^/]+)/releases/latest/download/update\.json$", (url or "").strip(), re.I)
+    if not mm:
+        return url
+    st, rels = _http_json(f"https://api.github.com/repos/{mm.group(1)}/{mm.group(2)}/releases?per_page=50")
+    if st != 200 or not isinstance(rels, list):
+        return url
+    best = None
+    for r in rels:
+        if not isinstance(r, dict) or r.get("draft") or r.get("prerelease"):
+            continue
+        asset = next((a for a in r.get("assets", []) if isinstance(a, dict) and a.get("name") == "update.json" and a.get("browser_download_url")), None)
+        if not asset:
+            continue
+        v = vtuple(str(r.get("tag_name") or r.get("name") or ""))
+        if best is None or v > best[0]:
+            best = (v, asset["browser_download_url"], r.get("tag_name") or r.get("name"))
+    if not best:
+        return url
+    if str(best[2]).lstrip("vV") != "":
+        log(f"Mises a jour : release la plus recente trouvee = {best[2]} ({best[1]})")
+    return best[1]
+
+
 def check_update(manifest_src):
+    manifest_src = resolve_manifest_url(manifest_src)
     m = json.loads(_read_bytes(manifest_src).decode("utf-8-sig"))
     for k in ("version", "sha256"):
         if not m.get(k):
@@ -2060,6 +2087,14 @@ def diagnose_update(url):
     if st != 200 or not isinstance(repo, dict):
         return [f"Réponse inattendue de GitHub (code {st})."]
     out.append(f"Dépôt {slug} : " + ("PRIVÉ" if repo.get("private") else "public"))
+    st_m, man = _http_json(url)
+    if st_m == 200 and isinstance(man, dict) and man.get("version"):
+        vo, dv = str(man["version"]), vtuple(str(man["version"]))
+        verdict = ("une mise à jour est disponible" if dv > vtuple(APP_VERSION) else "identique : vous êtes à jour" if dv == vtuple(APP_VERSION)
+                   else f"PLUS ANCIENNE que la vôtre : votre version {APP_VERSION} n'est pas encore publiée en ligne (lancez ARCHIVEO_TOUT_AUTOMATIQUE.bat)")
+        out.append(f"Version annoncée en ligne par update.json : {vo}" + (f" (du {man['date']})" if man.get("date") else "") + f" ; version installée : {APP_VERSION} → {verdict}.")
+    elif st_m == 404:
+        out.append("update.json est introuvable à l'adresse de mise à jour : aucune release « latest » ne contient ce fichier.")
     if repo.get("private"):
         out.append("Un dépôt privé ne peut pas servir aux mises à jour : passez-le en Public (Settings > Danger Zone > Change visibility).")
     st, rels = _http_json(api + "/releases?per_page=5")
@@ -2067,6 +2102,10 @@ def diagnose_update(url):
     if not pub:
         out.append("Aucune release publiée : la première compilation GitHub n'est pas terminée ou a échoué (voir ci-dessous).")
     else:
+        hautes = sorted((r for r in pub if not r.get("prerelease")), key=lambda r: vtuple(str(r.get("tag_name") or "")), reverse=True)
+        st_l, flag = _http_json(api + "/releases/latest")
+        if hautes and st_l == 200 and isinstance(flag, dict) and vtuple(str(flag.get("tag_name") or "")) < vtuple(str(hautes[0].get("tag_name") or "")):
+            out.append(f"GitHub marque « Latest » la release {flag.get('tag_name')} alors que {hautes[0].get('tag_name')} existe : Archiveo choisit maintenant lui-même la plus haute version (les anciennes copies qui lisent « latest » seront corrigées par la prochaine publication).")
         r0 = next((r for r in pub if not r.get("prerelease")), None)
         if r0 is None:
             out.append("Seules des pré-versions existent : l'adresse « latest » les ignore. Publiez une release normale.")

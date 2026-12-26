@@ -1,11 +1,23 @@
-# Archiveo 13.7
+# Archiveo 13.9
 
 GED personnelle locale : **atelier de retouche des vieux scans**, **OCR par IA** (RapidOCR) + Tesseract, aperçu permanent, **sauvegarde / restauration**, reconnaissance de styles exigeante (90 %), durées de conservation légales, mises à jour intégrées, installateur Windows.
 
 ## Obtenir le logiciel
-**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.7.exe`.
+**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.9.exe`.
 **B. Dossier portable** : `build_exe.bat` -> `Archiveo_Application\Archiveo.exe`.
 Prérequis : Python 3.12 ou 3.13 (« Add python.exe to PATH ») et Internet (dépendances, modèles OCR). Taille finale : environ 350 à 450 Mo (IA + OpenCV + Qt).
+
+## Version 13.9 (26/12/2026) : toujours la bonne version en ligne
+- **Cause trouvée** : l'adresse `releases/latest/download/update.json` suit le drapeau « Latest » de GitHub, qui était resté sur la release **13.2** alors que des versions plus récentes existaient (ou n'avaient jamais été publiées).
+- **Archiveo** ne se fie plus à ce drapeau : pour une adresse GitHub, il lit la **liste des releases** et choisit la **version la plus haute** (comparaison numérique : 13.10 > 13.9) parmi les releases publiées (ni brouillon ni pré-version) qui contiennent `update.json`. Si l'API GitHub est indisponible (limite de requêtes, réseau), il retombe sur l'adresse « latest ».
+- **Publication** : après chaque publication directe, Archiveo force « Latest » sur la nouvelle release et le revérifie (réaffirmé si l'adresse annonce encore une autre version) ; les anciennes copies d'Archiveo qui lisent « latest » sont ainsi aussi corrigées.
+- **Diagnostic** : signale « GitHub marque Latest la release X alors que Y existe ».
+- Tests : 56.
+
+## Version 13.8 (26/12/2026) : la fenêtre Mises à jour dit enfin ce qui est en ligne
+- **Problème** : « Vous êtes à jour » s'affichait aussi quand la version annoncée en ligne par `update.json` était **plus ancienne** que la version installée (version pas encore publiée) : impossible de voir la différence.
+- **Maintenant** : la fenêtre affiche toujours « version installée X, version en ligne Y (date) » ; si la version en ligne est plus ancienne, un avertissement l'explique et renvoie vers ARCHIVEO_TOUT_AUTOMATIQUE.bat (publication directe). Le **Diagnostic** commence par « Version annoncée en ligne par update.json : Y ; version installée : X → verdict » (disponible, à jour, ou plus ancienne que la vôtre), ou « update.json introuvable ».
+- Tests : 55.
 
 ## Version 13.7 (26/12/2026) : fiches de paie rangées par destinataire
 - **Fiches / bulletins de paie** : Bibliothèque / Rangement / **Destinataire** / Année (par exemple Fiches de paie / Claire DUPONT / 2025). Tous les autres documents restent en Rangement / Année.

@@ -1,5 +1,9 @@
 # Journal des versions
 Numérotation : la version précédemment nommée 2.6.0 est désormais la 8.7 ; les versions suivantes continuent à partir de 8.7.
+## 13.9 (26/12/2026)
+- Mises à jour : Archiveo choisit la plus haute version publiée (liste des releases GitHub) au lieu de suivre le drapeau « Latest » ; « Latest » est forcé et revérifié à chaque publication directe ; le diagnostic signale un drapeau « Latest » périmé.
+## 13.8 (26/12/2026)
+- Mises à jour : la fenêtre et le diagnostic affichent la version annoncée en ligne par update.json et la comparent à la version installée (plus de faux « à jour » quand la version en ligne est plus ancienne).
 ## 13.7 (26/12/2026)
 - Fiches de paie rangées par destinataire puis année (variantes de nom regroupées, destinataire relu dans le texte, « Sans destinataire » sinon) ; migration des documents existants avec journal et annulation ; le fichier suit la correction du client.
 ## 13.6 (26/12/2026)

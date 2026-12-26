@@ -382,6 +382,10 @@ class TestMiseAJour(unittest.TestCase):
             finally:
                 K._http_json = old
         self.assertIn("introuvable ou PRIVÉ", scenario({}))
+        self.assertIn("PLUS ANCIENNE", scenario({api: (200, {"private": False}), url: (200, {"version": "0.1", "date": "2020-01-01"})}))      # en ligne plus ancien que l'installe
+        self.assertIn("introuvable à l'adresse de mise à jour", scenario({api: (200, {"private": False})}))
+        flag = lambda tag: {api + "/releases?per_page=5": (200, [{"tag_name": "v13.8", "assets": []}, {"tag_name": "v13.2", "assets": []}]), api + "/releases/latest": (200, {"tag_name": tag})}
+        self.assertIn("marque « Latest » la release v13.2 alors que v13.8 existe", scenario(dict(flag("v13.2"), **{api: (200, {"private": False})})))
         wf = api + "/actions/workflows/release.yml/runs?per_page=1"
         base_ok = {api: (200, {"private": False}), api + "/releases?per_page=5": (200, [])}
         self.assertIn("ABSENT du dépôt", scenario(dict(base_ok, **{wf: (404, None)})))
@@ -432,6 +436,24 @@ class TestMiseAJour(unittest.TestCase):
             K.check_install_writable()
         finally:
             K.APP = old
+
+    def test_choix_de_la_plus_haute_version(self):
+        url = "https://github.com/dupont/Archiveo-app/releases/latest/download/update.json"
+        def rel(tag, **kw):
+            return dict({"tag_name": tag, "draft": False, "prerelease": False, "assets": [{"name": "update.json", "browser_download_url": f"https://github.com/dupont/Archiveo-app/releases/download/{tag}/update.json"}]}, **kw)
+        def avec(reponse):
+            old = K._http_json
+            K._http_json = lambda u, timeout=15: reponse
+            try:
+                return K.resolve_manifest_url(url)
+            finally:
+                K._http_json = old
+        # « Latest » reste sur v13.2 alors que v13.8 existe : on prend v13.8 (13.10 > 13.9 : comparaison numerique, pas alphabetique)
+        got = avec((200, [rel("v13.2"), rel("v13.10"), rel("v13.9"), rel("v14.0", prerelease=True), rel("v13.99", draft=True), dict(rel("v13.11"), assets=[])]))
+        self.assertTrue(got.endswith("/v13.10/update.json"), got)
+        self.assertEqual(avec((403, None)), url)                       # limite de l'API : repli sur l'adresse « latest »
+        self.assertEqual(avec((200, [])), url)
+        self.assertEqual(K.resolve_manifest_url("D:\\Partage\\update.json"), "D:\\Partage\\update.json")   # adresse non GitHub : inchangee
 
     def test_adresse_du_depot_acceptee(self):
         attendu = "https://github.com/dupont/Archiveo/releases/latest/download/update.json"
