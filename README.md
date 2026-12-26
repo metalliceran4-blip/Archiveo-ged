@@ -1,11 +1,18 @@
-# Archiveo 13.5
+# Archiveo 13.6
 
 GED personnelle locale : **atelier de retouche des vieux scans**, **OCR par IA** (RapidOCR) + Tesseract, aperçu permanent, **sauvegarde / restauration**, reconnaissance de styles exigeante (90 %), durées de conservation légales, mises à jour intégrées, installateur Windows.
 
 ## Obtenir le logiciel
-**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.5.exe`.
+**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.6.exe`.
 **B. Dossier portable** : `build_exe.bat` -> `Archiveo_Application\Archiveo.exe`.
 Prérequis : Python 3.12 ou 3.13 (« Add python.exe to PATH ») et Internet (dépendances, modèles OCR). Taille finale : environ 350 à 450 Mo (IA + OpenCV + Qt).
+
+## Version 13.6 (26/12/2026) : publication directe depuis votre PC
+- **Problème** : la mise à jour n'apparaissait « pas en ligne » tant que la compilation de GitHub Actions (15 à 40 min, opaque en cas d'échec) n'avait pas abouti.
+- **Correction** : `ARCHIVEO_TOUT_AUTOMATIQUE.bat` publie maintenant **lui-même** la release depuis votre PC, juste après la compilation locale : paquet de mise à jour (ZIP + update.json avec SHA-256), installateur, `SHA256SUMS.txt`, envoyés avec GitHub CLI (`gh release create`, ou remplacement si la release existe). Il **vérifie ensuite que `releases/latest/download/update.json` annonce la bonne version**.
+- La compilation GitHub reste un filet de sécurité : elle ne remplace plus une release déjà publiée, et son échec n'est plus bloquant quand la publication directe a réussi. Option `--sans-publication-directe` pour l'ancien comportement.
+- Prérequis : Windows, `build_exe.bat` qui aboutit (même compilation qu'avant), connexion GitHub (autorisation demandée par le .bat).
+- Limite : `gh`, la compilation et la publication réelles n'ont pas pu être exécutés ici (flux testé avec un faux GitHub CLI et une fausse compilation).
 
 ## Version 13.5 (26/12/2026) : classement par année uniquement
 - **Un seul rangement** : Bibliothèque / **Rangement / Année** (« Sans date » si la date est inconnue). Fini les dossiers par mois et par émetteur ; le choix « Organisation » disparaît de la fenêtre de rangement et de la création de style.

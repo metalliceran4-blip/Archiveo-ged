@@ -121,7 +121,19 @@ jobs:
           Get-FileHash -Algorithm SHA256 "publication\Archiveo_$env:VERSION.zip", "installateur\Archiveo_Setup_$env:VERSION.exe" |
             ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content -Encoding ascii publication\SHA256SUMS.txt
 
+      - name: Release déjà publiée depuis le PC ?
+        id: deja
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "v$env:VERSION" --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0 -and "${{ inputs.force }}" -ne "true") { "existe=true" | Add-Content $env:GITHUB_OUTPUT; "La release v$env:VERSION existe déjà (publiée depuis le PC) : elle n'est pas remplacée." }
+          else { "existe=false" | Add-Content $env:GITHUB_OUTPUT }
+          exit 0
+
       - name: Publication de la release
+        if: steps.deja.outputs.existe != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}

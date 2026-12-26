@@ -2,7 +2,7 @@
 """Archiveo - TOUT AUTOMATIQUE, de A a Z : compte GitHub, depot, publication, installateur Windows, suivi de la compilation GitHub et JOURNAL complet.
 
 Lance par ARCHIVEO_TOUT_AUTOMATIQUE.bat. Journal : Journal_Automatique/Tout_Automatique_AAAA-MM-JJ_HHMMSS.log (+ Tout_Automatique_dernier.log).
-Options : --sans-installateur  --sans-github  --sans-suivi
+Options : --sans-installateur  --sans-github  --sans-suivi  --sans-publication-directe
 """
 import datetime
 import hashlib
@@ -305,6 +305,63 @@ def e_installateur():
     return f"{setup.name} ({setup.stat().st_size / 1048576:.0f} Mo)"
 
 
+def e_publication_directe():
+    """Publie la release DEPUIS CE PC (sans attendre ni dependre de GitHub Actions) : paquet de mise a jour (ZIP + update.json) et installateur construits ici, envoyes avec « gh release ».
+    La compilation GitHub reste un filet de securite : elle ne remplace pas une release deja publiee."""
+    slug, ver, sha = ETAT.get("slug"), ETAT.get("version", gs.version()), ETAT.get("sha")
+    if not slug:
+        raise RuntimeError("Aucun dépôt GitHub (étape précédente en échec).")
+    exe = ROOT / "Archiveo_Application" / "Archiveo.exe"
+    if not exe.exists():
+        raise RuntimeError("Archiveo.exe n'a pas été compilé sur ce PC : rien à publier.")
+    base = f"https://github.com/{slug}/releases/download/v{ver}"
+    code, _ = lancer([sys.executable, str(ROOT / "outils" / "creer_mise_a_jour.py"), base])
+    zip_, man = ROOT / "publication" / f"Archiveo_{ver}.zip", ROOT / "publication" / "update.json"
+    if code != 0 or not zip_.exists() or not man.exists():
+        raise RuntimeError("Le paquet de mise à jour n'a pas pu être créé : voir les messages ci-dessus.")
+    notes = ROOT / "release_notes.md"
+    code, _ = lancer([sys.executable, str(ROOT / "outils" / "notes_version.py"), str(notes)])
+    if code != 0 or not notes.exists():
+        notes.write_text(f"Archiveo {ver}\n", encoding="utf-8")
+    fichiers = [zip_, man]
+    setup = ROOT / "installateur" / f"Archiveo_Setup_{ver}.exe"
+    if setup.exists():
+        fichiers.append(setup)
+    sums = ROOT / "publication" / "SHA256SUMS.txt"
+    sums.write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in fichiers), encoding="ascii")
+    fichiers.append(sums)
+    info("Fichiers publiés : " + ", ".join(f"{p.name} ({p.stat().st_size / 1048576:.1f} Mo)" for p in fichiers))
+    tag = f"v{ver}"
+    existe, _ = gs.sh("gh", "release", "view", tag, "--repo", slug, check=False)
+    if existe == 0:
+        info(f"La release {tag} existe déjà : les fichiers sont remplacés.")
+        gs.sh("gh", "release", "upload", tag, *[str(p) for p in fichiers], "--clobber", "--repo", slug)
+        gs.sh("gh", "release", "edit", tag, "--draft=false", "--latest", "--repo", slug)
+    else:
+        cmd = ["gh", "release", "create", tag, *[str(p) for p in fichiers], "--repo", slug, "--title", f"Archiveo {ver}", "--notes-file", str(notes), "--latest"]
+        if sha:
+            cmd += ["--target", sha]
+        gs.sh(*cmd)
+    url_maj = f"https://github.com/{slug}/releases/latest/download/update.json"
+    man_en_ligne, derniere = None, ""
+    for _ in range(12):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url_maj, headers={"User-Agent": "Archiveo-publication"}), timeout=30) as r:
+                man_en_ligne = json.loads(r.read().decode("utf-8-sig"))
+            if str(man_en_ligne.get("version")) == ver:
+                break
+            derniere = f"version en ligne : {man_en_ligne.get('version')}"
+        except Exception as e:
+            derniere = str(e)
+        time.sleep(1 if os.environ.get("ARCHIVEO_TEST") else 10)
+    if not man_en_ligne or str(man_en_ligne.get("version")) != ver:
+        raise RuntimeError(f"La release est envoyée mais l'adresse des mises à jour ne montre pas encore la version {ver} ({derniere}) : {url_maj}. Le dépôt est-il public ?")
+    ETAT["publie_direct"] = True
+    info(f"Adresse des mises a jour accessible : {url_maj} (version {man_en_ligne.get('version')})")
+    info(f"Release publiee : https://github.com/{slug}/releases/tag/{tag}")
+    return f"release {tag} publiée depuis ce PC"
+
+
 def dernier_run(slug, sha=None):
     """Compilation GitHub du dernier envoi (meme empreinte de commit) ; a defaut, la plus recente."""
     code, out = gs.sh("gh", "run", "list", "--repo", slug, "--workflow", "release.yml", "--limit", "10", "--json", "databaseId,status,conclusion,url,displayTitle,headBranch,headSha", check=False)
@@ -336,6 +393,9 @@ def e_suivi_github():
         if not run:
             time.sleep(10 if not os.environ.get("ARCHIVEO_TEST") else 1)
     if not run:
+        if ETAT.get("publie_direct"):
+            avertit("GitHub n'a lancé aucune compilation, mais la release a été publiée depuis ce PC : les mises à jour fonctionnent.")
+            return "aucune compilation GitHub (release publiée depuis ce PC)"
         raise RuntimeError("GitHub n'a lancé aucune compilation pour cet envoi (onglet Actions du dépôt à vérifier).")
     dernier = None
     while True:
@@ -354,6 +414,9 @@ def e_suivi_github():
         code, out = gs.sh("gh", "run", "view", str(run["databaseId"]), "--repo", slug, "--log-failed", check=False)
         info("Extrait du journal GitHub des etapes en echec (dernieres lignes) :")
         J.brut("    " + "\n    ".join(out.splitlines()[-120:]) + "\n")
+        if ETAT.get("publie_direct"):
+            avertit(f"La compilation GitHub a échoué ({run.get('conclusion')}) mais la release est déjà publiée depuis ce PC : les mises à jour fonctionnent. Détail de l'échec GitHub : {run.get('url')}")
+            return "release publiée depuis ce PC (compilation GitHub en échec : voir le journal)"
         raise RuntimeError(f"La compilation GitHub a échoué ({run.get('conclusion')}) : {run.get('url')}")
     ver = ETAT.get("version", gs.version())
     url_maj = f"https://github.com/{slug}/releases/latest/download/update.json"
@@ -386,8 +449,11 @@ def main():
         ok_depot = ok_compte and etape("Depot GitHub et publication", e_depot)
     else:
         ok_depot = False
+    ok_inst = False
     if "--sans-installateur" not in args and ok_outils:
-        etape("Installateur Windows (compilation locale)", e_installateur)
+        ok_inst = etape("Installateur Windows (compilation locale)", e_installateur)
+    if ok_inst and ok_depot and "--sans-github" not in args and "--sans-publication-directe" not in args:
+        etape("Publication de la release depuis ce PC", e_publication_directe)
     if "--sans-github" not in args and "--sans-suivi" not in args and ok_depot:
         etape("Compilation et release sur GitHub", e_suivi_github)
 

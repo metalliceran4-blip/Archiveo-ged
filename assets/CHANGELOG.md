@@ -1,5 +1,7 @@
 # Journal des versions
 Numérotation : la version précédemment nommée 2.6.0 est désormais la 8.7 ; les versions suivantes continuent à partir de 8.7.
+## 13.6 (26/12/2026)
+- Publication directe depuis le PC (paquet de mise à jour, installateur, release GitHub, vérification de update.json) sans attendre GitHub Actions ; la compilation GitHub ne remplace plus une release déjà publiée.
 ## 13.5 (26/12/2026)
 - Classement par année uniquement (Rangement / Année) ; migration de la bibliothèque existante avec journal et annulation ; dossiers vides supprimés ; un fichier suit la correction de sa date.
 ## 13.4 (26/12/2026)
