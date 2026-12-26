@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Archiveo 13.6 - interface : reconnaissance de style renforcee (90 %), vieux scans, conservation legale, mises a jour, OCR."""
+"""Archiveo 13.7 - interface : reconnaissance de style renforcee (90 %), vieux scans, conservation legale, mises a jour, OCR."""
 import sys, os, re, shutil, datetime, json, threading, subprocess, time
 from pathlib import Path
 import core
@@ -1848,7 +1848,7 @@ class ValidateDialog(QDialog):
         b_new_rule.clicked.connect(lambda: quick_new_rule(self, self.rule_box)); rr.addWidget(b_new_rule)
         f2.addRow("Règle", rr); f2.addRow("Date de l'événement", self.event_edit)
         lay.addLayout(f2); self.keep_lbl = label("", "muted"); lay.addWidget(self.keep_lbl)
-        self.category.currentTextChanged.connect(self.preview)
+        self.category.currentTextChanged.connect(self.preview); self.doc_type.textChanged.connect(self.preview); self.extra["client"].textChanged.connect(self.preview)
         for w in (self.date, self.year, self.month, self.issuer): w.textChanged.connect(self.preview)
         for w in (self.date, self.year, self.month, self.event_edit): w.textChanged.connect(self.keep_preview)
         self.rule_box.currentIndexChanged.connect(self.keep_preview)
@@ -1908,7 +1908,9 @@ class ValidateDialog(QDialog):
 
     def preview(self):
         _, y, m = self._ym()
-        parts = [self.category.currentText(), y if re.fullmatch(r"\d{4}", str(y or "")) else "Sans date"]
+        parts = [self.category.currentText()]
+        if core.is_payslip(self.doc_type.text()): parts.append(core.recipient_dir_name(core.DIRS["lib"] / core.safe_name(self.category.currentText() or "Divers"), self.extra["client"].text()))
+        parts.append(y if re.fullmatch(r"\d{4}", str(y or "")) else "Sans date")
         self.dest.setText("Destination : Bibliotheque / " + " / ".join(parts))
 
     def keep_preview(self):
@@ -2941,24 +2943,24 @@ class MainWindow(QMainWindow):
 
     def offer_year_layout(self):
         """Une seule fois : propose de ranger la bibliotheque existante par annee."""
-        if str(self.settings.value("year_layout_done", "false")).lower() == "true": return
+        if str(self.settings.value("layout_v2_done", "false")).lower() == "true": return
         try: n = self.db.misplaced_count()
         except Exception: log_exception("Controle du rangement"); return
-        self.settings.setValue("year_layout_done", "true")
+        self.settings.setValue("layout_v2_done", "true")
         if n: self.reorganize_library(True, n)
 
     def reorganize_library(self, auto=False, n=None):
         try: n = self.db.misplaced_count() if n is None else n
         except Exception as e: log_exception("Controle du rangement"); QMessageBox.warning(self, "Rangement", str(e)); return
-        if not n: QMessageBox.information(self, "Rangement par année", "Tous les documents sont déjà rangés par année."); return
-        if QMessageBox.question(self, "Ranger par année", f"{n} document(s) ne sont pas rangés par année (dossiers par mois ou par émetteur).\n\nArchiveo va les déplacer dans Bibliothèque / Rangement / Année, supprimer les dossiers devenus vides et conserver un journal pour annuler.\nUne copie de la base est faite avant.\n\nFermez les PDF ouverts dans un autre programme, puis continuez." + ("\n\n(Cette proposition n'apparaît qu'une fois ; la commande reste disponible dans Plus > Outils.)" if auto else "")) != QMessageBox.Yes: return
+        if not n: QMessageBox.information(self, "Rangement par année", "Tous les documents sont déjà bien rangés."); return
+        if QMessageBox.question(self, "Ranger par année", f"{n} document(s) ne sont pas rangés comme prévu (par année ; fiches de paie par destinataire puis année).\n\nArchiveo va les déplacer dans Bibliothèque / Rangement / Année (fiches de paie : Rangement / Destinataire / Année), lire le destinataire des fiches de paie qui n'en ont pas, supprimer les dossiers devenus vides et conserver un journal pour annuler.\nUne copie de la base est faite avant.\n\nFermez les PDF ouverts dans un autre programme, puis continuez." + ("\n\n(Cette proposition n'apparaît qu'une fois ; la commande reste disponible dans Plus > Outils.)" if auto else "")) != QMessageBox.Yes: return
         self.release_previews(); QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             def prog(v, msg): self.statusBar().showMessage(f"Rangement par année : {msg}", 2000); QApplication.processEvents()
             r = self.db.reorganize_by_year(prog)
         except Exception as e: QApplication.restoreOverrideCursor(); log_exception("Rangement par annee"); QMessageBox.warning(self, "Rangement par année", str(e)); return
         QApplication.restoreOverrideCursor(); self.refresh()
-        QMessageBox.information(self, "Rangement par année", f"{r['moved']} document(s) déplacé(s), {r['already']} déjà bien rangé(s)" + (f", {r['missing']} introuvable(s)" if r["missing"] else "") + (f", {r['errors']} erreur(s) (voir le journal d'Archiveo)" if r["errors"] else "") + f".\n{r['empty_dirs']} dossier(s) vide(s) supprimé(s)." + (f"\n\nJournal (pour annuler) : {r['journal']}" if r["journal"] else ""))
+        QMessageBox.information(self, "Rangement par année", f"{r['moved']} document(s) déplacé(s), {r['already']} déjà bien rangé(s)" + (f", {r['clients_lus']} destinataire(s) de fiche de paie lu(s) dans le texte" if r.get("clients_lus") else "") + (f", {r['missing']} introuvable(s)" if r["missing"] else "") + (f", {r['errors']} erreur(s) (voir le journal d'Archiveo)" if r["errors"] else "") + f".\n{r['empty_dirs']} dossier(s) vide(s) supprimé(s)." + (f"\n\nJournal (pour annuler) : {r['journal']}" if r["journal"] else ""))
 
     def undo_reorganize_library(self):
         jp = core.last_reorganization_journal()
@@ -3697,7 +3699,7 @@ class MainWindow(QMainWindow):
                 for i in ids:
                     d = self.db.conn.execute("SELECT * FROM documents WHERE id=?", (i,)).fetchone()
                     if d and d["category"] != v["category"] and Path(d["stored_path"]).exists():
-                        dest = core.build_destination(v["category"], d["year"], d["month"], Path(d["stored_path"]).name, d["issuer"]); shutil.move(d["stored_path"], dest)
+                        dest = core.build_destination(v["category"], d["year"], d["month"], Path(d["stored_path"]).name, d["issuer"], doc_type=d["doc_type"], client=core.doc_client(d)); shutil.move(d["stored_path"], dest)
                         self.db.update_document(i, category=v["category"], stored_path=str(dest))
             for i in ids: self.db.auto_events(i); self.db.log_action("lot", i, "Modification en lot")
         except Exception as e:
@@ -4261,9 +4263,9 @@ class MainWindow(QMainWindow):
         v0.addWidget(label(f"Compilation du {fr_date(core.BUILD_DATE)}  ·  Python {sys.version.split()[0]}  ·  PyMuPDF {getattr(core.fitz, 'VersionBind', '?') if core.fitz else 'absent'}\nDonnées : {core.data_root()}", "muted"))
         rv = QHBoxLayout(); bv = QPushButton("Historique des versions"); bv.setObjectName("secondary"); bv.clicked.connect(self.show_changelog); bc = QPushButton("Copier le numéro de version"); bc.setObjectName("secondary")
         bc.clicked.connect(lambda: (QApplication.clipboard().setText(f"{APP_NAME} {APP_VERSION} ({core.BUILD_DATE})"), self.statusBar().showMessage("Numéro de version copié.", 3000))); bf = QPushButton("🧪 Contrôle de fiabilité de la lecture"); bf.setObjectName("secondary"); bf.clicked.connect(self.reliability_check); rv.addWidget(bv); rv.addWidget(bc); rv.addWidget(bf); rv.addStretch(); v0.addLayout(rv); l.addWidget(c0)
-        c5 = card(); v5 = QVBoxLayout(c5); v5.addWidget(label("Rangement des fichiers : par année", "h2"))
-        v5.addWidget(label("Les documents sont rangés dans Bibliothèque / Rangement / Année (« Sans date » si la date est inconnue) : plus de dossiers par mois ni par émetteur. Cette commande range d'un seul coup tous les documents déjà classés, supprime les dossiers devenus vides et crée un journal permettant d'annuler.", "muted"))
-        r5 = QHBoxLayout(); b5 = QPushButton("📅 Ranger toute la bibliothèque par année"); b5.clicked.connect(lambda: self.reorganize_library(False)); b5u = QPushButton("↩ Annuler le dernier rangement"); b5u.setObjectName("secondary"); b5u.clicked.connect(self.undo_reorganize_library)
+        c5 = card(); v5 = QVBoxLayout(c5); v5.addWidget(label("Rangement des fichiers : par année (paie : par destinataire)", "h2"))
+        v5.addWidget(label("Les documents sont rangés dans Bibliothèque / Rangement / Année (« Sans date » si la date est inconnue). Les fiches de paie sont rangées par destinataire : Rangement / Destinataire / Année (« Sans destinataire » si le nom n'est pas lu). Cette commande range d'un seul coup tous les documents déjà classés, supprime les dossiers devenus vides et crée un journal permettant d'annuler.", "muted"))
+        r5 = QHBoxLayout(); b5 = QPushButton("📅 Ranger toute la bibliothèque"); b5.clicked.connect(lambda: self.reorganize_library(False)); b5u = QPushButton("↩ Annuler le dernier rangement"); b5u.setObjectName("secondary"); b5u.clicked.connect(self.undo_reorganize_library)
         r5.addWidget(b5); r5.addWidget(b5u); r5.addStretch(); v5.addLayout(r5); l.addWidget(c5)
         c1 = card(); v = QVBoxLayout(c1); v.addWidget(label("Dossier surveillé", "h2"))
         v.addWidget(label("Déposez (ou faites enregistrer par votre scanner) des PDF dans ce dossier : Archiveo les importe et les classe tout seul, un fichier à la fois, toutes les 30 secondes quand aucune fenêtre n'est ouverte. Les fichiers ne sont ni déplacés ni supprimés.", "muted"))
@@ -4425,7 +4427,7 @@ class MainWindow(QMainWindow):
         cats = self.db.categories()
         cat, ok = QInputDialog.getItem(self, "Déplacer", "Nouveau rangement :", cats, cats.index(d["category"]) if d["category"] in cats else 0, False)
         if not ok: return
-        dest = core.build_destination(cat, d["year"], d["month"], Path(d["stored_path"]).name, d["issuer"])
+        dest = core.build_destination(cat, d["year"], d["month"], Path(d["stored_path"]).name, d["issuer"], doc_type=d["doc_type"], client=core.doc_client(d))
         self.release_previews()
         try: dest = core.safe_move(d["stored_path"], dest)
         except PermissionError as e:
@@ -4511,8 +4513,12 @@ class MainWindow(QMainWindow):
         lines = "\n".join(f"• {str(t or '')[:40]} : {o or '(vide)'} → {n}" for _, t, o, n in changes[:10]) + (f"\n• ... et {len(changes) - 10} autre(s)" if len(changes) > 10 else "")
         intro = intro or f"documents auraient {'une autre' if field == 'amount' else 'un autre'} {nom} (lecture tolérante des vieux scans et libellés appris)"
         if QMessageBox.question(self, "Relire", f"{len(changes)} {intro} :\n\n{lines}\n\nAppliquer ?") != QMessageBox.Yes: return 0
-        n = len(self.db.redetect_field(field, ids, only_suspect=only_suspect, apply=True))
-        QMessageBox.information(self, nom.capitalize(), f"{n} document(s) mis à jour."); self.refresh()
+        done = self.db.redetect_field(field, ids, only_suspect=only_suspect, apply=True); n = len(done); mv = 0
+        if field == "client":
+            self.release_previews()
+            try: mv = self.db.relocate_documents([x[0] for x in done])["moved"]
+            except Exception: log_exception("Rangement apres correction du client")
+        QMessageBox.information(self, nom.capitalize(), f"{n} document(s) mis à jour" + (f", {mv} fiche(s) de paie rangée(s) dans le dossier du bon destinataire." if mv else ".")); self.refresh()
         return n
 
     def correct_field(self, field):
@@ -4523,6 +4529,9 @@ class MainWindow(QMainWindow):
         dlg = FieldFixDialog(self, self.db, d, field)
         if dlg.exec() != QDialog.Accepted or not dlg.result_value: return
         similar = self.db.correct_doc_field(d["id"], field, dlg.result_value)
+        if field == "client":
+            try: self.db.relocate_documents([d["id"]])
+            except Exception: log_exception("Rangement apres correction du client")
         zf = {"amount": "montant", "client": "client", "number": "numero", "issuer": "emetteur"}[field]
         if dlg.picked and d["template_id"] and QMessageBox.question(self, "Zone du style", f"Mémoriser l'emplacement sélectionné comme zone « {zf} » du style de ce document ?") == QMessageBox.Yes:
             self.db.set_zone(d["template_id"], zf, dlg.picked[0], dlg.picked[1], zf.capitalize())

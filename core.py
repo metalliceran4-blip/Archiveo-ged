@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Archiveo 13.6 - moteur : chemins, journal, base, OCR + vieux scans, reconnaissance de styles renforcee, conservation legale, mises a jour."""
+"""Archiveo 13.7 - moteur : chemins, journal, base, OCR + vieux scans, reconnaissance de styles renforcee, conservation legale, mises a jour."""
 import re, os, io, sys, json, hashlib, sqlite3, shutil, platform, traceback, zipfile, subprocess, difflib, unicodedata, uuid, time
 import urllib.request, urllib.parse, statistics, functools
 from datetime import datetime, date, timedelta
 from pathlib import Path
 
 APP_NAME = "Archiveo"
-APP_VERSION = "13.6"
+APP_VERSION = "13.7"
 BUILD_DATE = "2026-12-13"
 OCR_LANG = "fra"
 KNOWN_THRESHOLD = 0.90     # >= : style reconnu automatiquement
@@ -1322,15 +1322,45 @@ def orig_dest(dest):
     return DIRS["orig"] / rel
 
 
-def year_dir(category, year):
-    """Dossier de classement : Bibliotheque / Rangement / Annee (« Sans date » si l'annee est inconnue)."""
+_CIVILITES = {"m", "mr", "mme", "mlle", "melle", "monsieur", "madame", "mademoiselle"}
+
+
+def is_payslip(doc_type):
+    """Fiche / bulletin de paie : seul type range par destinataire (13.7)."""
+    f = fold(doc_type or "")
+    return any(k in f for k in ("fiche de paie", "bulletin de paie", "bulletin de salaire", "fiche de paye", "fiche de salaire"))
+
+
+def person_key(name):
+    """Cle de comparaison d'un nom de personne : insensible a la casse, aux accents, a la civilite et a l'ordre prenom / nom."""
+    return " ".join(sorted(t for t in re.findall(r"[a-z]+", fold(name)) if t not in _CIVILITES))
+
+
+def recipient_dir_name(parent, client):
+    """Nom du dossier du destinataire : reutilise un dossier existant du meme nom (« DUPONT Claire » = « Claire Dupont » = « Mme Claire DUPONT »)."""
+    key = person_key(client)
+    if key and Path(parent).exists():
+        try:
+            for d in sorted(Path(parent).iterdir()):
+                if d.is_dir() and person_key(d.name) == key:
+                    return d.name
+        except OSError:
+            pass
+    return safe_name(_civ_strip(client or "") or "Sans destinataire", 40)
+
+
+def year_dir(category, year, doc_type="", client=""):
+    """Dossier de classement : Bibliotheque / Rangement / Annee ; fiches de paie : Bibliotheque / Rangement / Destinataire / Annee (« Sans date » si l'annee est inconnue)."""
     y = str(year or "").strip()
-    return DIRS["lib"] / safe_name(category or "Divers") / (y if re.fullmatch(r"\d{4}", y) else "Sans date")
+    base = DIRS["lib"] / safe_name(category or "Divers")
+    if is_payslip(doc_type):
+        base = base / recipient_dir_name(base, client)
+    return base / (y if re.fullmatch(r"\d{4}", y) else "Sans date")
 
 
-def build_destination(category, year, month, filename, issuer="", layout=None):
-    """Classement par date uniquement : Rangement / Annee. Les parametres month, issuer et layout sont ignores (conserves pour compatibilite)."""
-    base = year_dir(category, year)
+def build_destination(category, year, month, filename, issuer="", layout=None, doc_type="", client=""):
+    """Classement par date (Rangement / Annee) ; fiches de paie par destinataire puis annee. Les parametres month, issuer et layout sont ignores (compatibilite)."""
+    base = year_dir(category, year, doc_type, client)
     base.mkdir(parents=True, exist_ok=True)
     dest, i = base / filename, 1
     while dest.exists():
@@ -1549,7 +1579,7 @@ class Database:
     def insert_document(self, a, v, status):
         fname = safe_name(f"{v['date'] or v['year'] or 'sans-date'} {v['doc_type']} {v['issuer']} {v['number']}", 110) + ".pdf"
         if status == "classé":
-            dest = build_destination(v["category"], v["year"], v["month"], fname, v["issuer"], v.get("layout") or DEFAULT_LAYOUT)
+            dest = build_destination(v["category"], v["year"], v["month"], fname, v["issuer"], v.get("layout") or DEFAULT_LAYOUT, v["doc_type"], (v.get("fields") or {}).get("client", ""))
         else:
             dest = build_destination("_En attente" if status == "en attente" else "_A verifier", "", "", safe_name(a["original_name"], 110))
         main_src, orig_src = a["path"], a.get("original_path") or a["path"]
@@ -6460,17 +6490,35 @@ def _remove_empty_dirs(root, min_depth=1):
 def relocate_documents(self, ids=None, progress=None, journal=None):
     """Range les documents classes dans Rangement / Annee : deplace le fichier (et son original conserve), met la base a jour. ids=None : toute la bibliotheque.
     Retourne {'moved','already','missing','errors','empty_dirs'} ; journal (liste) recoit une ligne par document deplace pour pouvoir annuler."""
-    q = "SELECT id, category, year, stored_path, original_path, ocr_path FROM documents WHERE status='classé'"
+    q = "SELECT id, category, year, doc_type, issuer, text, fields_json, stored_path, original_path, ocr_path FROM documents WHERE status='classé'"
     rows = self.conn.execute(q).fetchall()
     if ids is not None:
         want = set(ids); rows = [r for r in rows if r["id"] in want]
-    out = {"moved": 0, "already": 0, "missing": 0, "errors": 0, "empty_dirs": 0}
+    out = {"moved": 0, "already": 0, "missing": 0, "errors": 0, "empty_dirs": 0, "clients_lus": 0}
+    known = None
     for k, r in enumerate(rows):
         try:
             src = Path(r["stored_path"] or "")
             if not r["stored_path"] or not src.exists():
                 out["missing"] += 1; continue
-            target = year_dir(r["category"], r["year"])
+            client = _doc_client(r)
+            if is_payslip(r["doc_type"]) and not client and (r["text"] or "").strip():
+                if known is None:
+                    known = self.known_clients()
+                try:
+                    cls = find_clients(r["text"], known, issuer=r["issuer"] or "")
+                except Exception:
+                    cls = []
+                if cls:
+                    client = cls[0]["value"]
+                    try:
+                        fj = json.loads(r["fields_json"] or "{}")
+                    except ValueError:
+                        fj = {}
+                    fj["client"] = client
+                    self.conn.execute("UPDATE documents SET fields_json=? WHERE id=?", (json.dumps(fj, ensure_ascii=False), r["id"]))
+                    out["clients_lus"] += 1
+            target = year_dir(r["category"], r["year"], r["doc_type"], client)
             if os.path.normcase(str(src.parent.resolve())) == os.path.normcase(str(target.resolve())):
                 out["already"] += 1; continue
             dest = safe_move(src, target / src.name)
@@ -6560,10 +6608,10 @@ def undo_reorganization(self, journal=None, progress=None):
 
 @_ext
 def misplaced_count(self):
-    """Nombre de documents classes dont le fichier n'est pas dans Rangement / Annee (pour proposer la reorganisation)."""
+    """Nombre de documents classes dont le fichier n'est pas a sa place (Rangement / Annee ; fiches de paie : Rangement / Destinataire / Annee)."""
     n = 0
-    for r in self.conn.execute("SELECT category, year, stored_path FROM documents WHERE status='classé'"):
+    for r in self.conn.execute("SELECT category, year, doc_type, fields_json, stored_path FROM documents WHERE status='classé'"):
         p = Path(r["stored_path"] or "")
-        if r["stored_path"] and p.exists() and os.path.normcase(str(p.parent)) != os.path.normcase(str(year_dir(r["category"], r["year"]))):
+        if r["stored_path"] and p.exists() and os.path.normcase(str(p.parent)) != os.path.normcase(str(year_dir(r["category"], r["year"], r["doc_type"], _doc_client(r)))):
             n += 1
     return n

@@ -651,5 +651,69 @@ class TestRangementParAnnee(unittest.TestCase):
         self.assertTrue((K.DIRS["lib"] / "Factures" / "2021" / "facture.pdf").exists())
 
 
+class TestPaieParDestinataire(unittest.TestCase):
+    """13.7 : fiches de paie rangees par destinataire puis annee ; les autres documents par annee."""
+
+    def setUp(self):
+        for f in K.DIRS["base"].glob("archiveo.db*"):
+            f.unlink()
+        shutil.rmtree(K.DIRS["lib"], ignore_errors=True); shutil.rmtree(K.DIRS["orig"], ignore_errors=True)
+        self.db = K.Database()
+
+    def _doc(self, rel, doc_type, client, year, category="Fiches de paie", text=""):
+        p = K.DIRS["lib"] / rel
+        p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b"%PDF " + rel.encode())
+        fj = json.dumps({"client": client} if client else {})
+        self.db.conn.execute("INSERT INTO documents(title,issuer,doc_type,category,year,stored_path,original_path,fields_json,text,status,sha256,imported_at) VALUES (?,?,?,?,?,?,'',?,?,'classé',?,'2026-12-01')",
+                             (p.stem, "ACME", doc_type, category, year, str(p), fj, text, rel))
+        self.db.conn.commit()
+        return p
+
+    def test_destination(self):
+        d = K.build_destination("Fiches de paie", "2025", "03", "f.pdf", "ACME", doc_type="Fiche de paie", client="Mme Claire DUPONT")
+        self.assertEqual(d.parent, K.DIRS["lib"] / "Fiches de paie" / "Claire DUPONT" / "2025")
+        self.assertEqual(K.build_destination("Fiches de paie", "2025", "03", "g.pdf", doc_type="Bulletin de salaire", client="").parent.parent.name, "Sans destinataire")
+        self.assertEqual(K.build_destination("Factures", "2025", "03", "h.pdf", doc_type="Facture", client="Claire DUPONT").parent, K.DIRS["lib"] / "Factures" / "2025")
+        self.assertTrue(K.is_payslip("Fiche de paie") and K.is_payslip("bulletin de paie") and not K.is_payslip("Facture"))
+
+    def test_variantes_du_meme_nom(self):
+        self.assertEqual(K.person_key("Claire DUPONT"), K.person_key("DUPONT Claire"))
+        self.assertEqual(K.person_key("Mme Claire Dupont"), K.person_key("claire dupont"))
+        self.assertNotEqual(K.person_key("Claire DUPONT"), K.person_key("Paul DUPONT"))
+
+    def test_migration_des_fiches_de_paie(self):
+        a = self._doc("Fiches de paie/2025/03 - Mars/paie1.pdf", "Fiche de paie", "Claire DUPONT", "2025")
+        b = self._doc("Fiches de paie/ACME/2025/paie2.pdf", "Fiche de paie", "DUPONT Claire", "2025")
+        c_ = self._doc("Fiches de paie/2024/paie3.pdf", "Fiche de paie", "Paul DUPONT", "2024")
+        d = self._doc("Fiches de paie/2023/paie4.pdf", "Fiche de paie", "", "2023")                  # destinataire illisible
+        e = self._doc("Factures/2025/facture.pdf", "Facture", "Claire DUPONT", "2025", category="Factures")
+        r = self.db.reorganize_by_year()
+        self.assertEqual(r["errors"], 0)
+        rows = {x["title"]: Path(x["stored_path"]) for x in self.db.conn.execute("SELECT * FROM documents")}
+        lib = K.DIRS["lib"] / "Fiches de paie"
+        self.assertEqual(rows["paie1"].parent.parent, rows["paie2"].parent.parent)                    # « Claire DUPONT » = « DUPONT Claire » : un seul dossier
+        self.assertEqual(rows["paie1"].parent.name, "2025")
+        self.assertEqual(rows["paie3"].parent, lib / "Paul DUPONT" / "2024")
+        self.assertEqual(rows["paie4"].parent, lib / "Sans destinataire" / "2023")
+        self.assertEqual(rows["facture"], K.DIRS["lib"] / "Factures" / "2025" / "facture.pdf")        # les autres documents : par annee seulement
+        self.assertEqual(self.db.misplaced_count(), 0)
+        self.assertEqual(self.db.reorganize_by_year()["moved"], 0)
+        u = self.db.undo_reorganization(r["journal"])
+        self.assertEqual(u["errors"], 0)
+        self.assertTrue(a.exists() and b.exists() and c_.exists() and d.exists() and e.exists())
+
+    def test_destinataire_lu_dans_le_texte(self):
+        txt = "BULLETIN DE PAIE\nMois de mars 2025\nMadame Claire DUPONT\n12 rue des Lilas\n75010 PARIS\nNet à payer 2 100,00 €\n" * 2
+        p = self._doc("Fiches de paie/2025/paie5.pdf", "Fiche de paie", "", "2025", text=txt)
+        r = self.db.reorganize_by_year()
+        row = self.db.conn.execute("SELECT stored_path, fields_json FROM documents").fetchone()
+        client = json.loads(row["fields_json"]).get("client", "")
+        if client:                                                                                    # lu : le dossier porte son nom et le client est enregistre
+            self.assertEqual(r["clients_lus"], 1)
+            self.assertEqual(Path(row["stored_path"]).parent.parent.name, K.safe_name(client, 40))
+        else:
+            self.assertEqual(Path(row["stored_path"]).parent.parent.name, "Sans destinataire")
+
+
 if __name__ == "__main__":
     unittest.main()

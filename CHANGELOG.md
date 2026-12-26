@@ -1,5 +1,7 @@
 # Journal des versions
 Numérotation : la version précédemment nommée 2.6.0 est désormais la 8.7 ; les versions suivantes continuent à partir de 8.7.
+## 13.7 (26/12/2026)
+- Fiches de paie rangées par destinataire puis année (variantes de nom regroupées, destinataire relu dans le texte, « Sans destinataire » sinon) ; migration des documents existants avec journal et annulation ; le fichier suit la correction du client.
 ## 13.6 (26/12/2026)
 - Publication directe depuis le PC (paquet de mise à jour, installateur, release GitHub, vérification de update.json) sans attendre GitHub Actions ; la compilation GitHub ne remplace plus une release déjà publiée.
 ## 13.5 (26/12/2026)

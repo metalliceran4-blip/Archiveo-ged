@@ -1,11 +1,19 @@
-# Archiveo 13.6
+# Archiveo 13.7
 
 GED personnelle locale : **atelier de retouche des vieux scans**, **OCR par IA** (RapidOCR) + Tesseract, aperçu permanent, **sauvegarde / restauration**, reconnaissance de styles exigeante (90 %), durées de conservation légales, mises à jour intégrées, installateur Windows.
 
 ## Obtenir le logiciel
-**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.6.exe`.
+**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.7.exe`.
 **B. Dossier portable** : `build_exe.bat` -> `Archiveo_Application\Archiveo.exe`.
 Prérequis : Python 3.12 ou 3.13 (« Add python.exe to PATH ») et Internet (dépendances, modèles OCR). Taille finale : environ 350 à 450 Mo (IA + OpenCV + Qt).
+
+## Version 13.7 (26/12/2026) : fiches de paie rangées par destinataire
+- **Fiches / bulletins de paie** : Bibliothèque / Rangement / **Destinataire** / Année (par exemple Fiches de paie / Claire DUPONT / 2025). Tous les autres documents restent en Rangement / Année.
+- **Même personne, un seul dossier** : « Claire DUPONT », « DUPONT Claire » et « Mme Claire Dupont » (casse, accents, civilité et ordre prénom / nom ignorés) vont dans le même dossier ; deux personnes différentes restent séparées.
+- **Destinataire illisible** : Archiveo le relit dans le texte du bulletin (civilité, libellé, bloc d'adresse, noms déjà connus) et l'enregistre ; sinon le dossier « Sans destinataire ».
+- **Documents existants** : proposition unique au lancement (et commande Plus > Outils > « 📅 Ranger toute la bibliothèque ») ; sauvegarde de la base, journal CSV, annulation, dossiers vides supprimés. Le choix du dossier suit aussi la correction de la date ou du client (le fichier se déplace).
+- Fenêtre de rangement : la destination affichée montre le dossier du destinataire pour une fiche de paie.
+- Tests : 55.
 
 ## Version 13.6 (26/12/2026) : publication directe depuis votre PC
 - **Problème** : la mise à jour n'apparaissait « pas en ligne » tant que la compilation de GitHub Actions (15 à 40 min, opaque en cas d'échec) n'avait pas abouti.
