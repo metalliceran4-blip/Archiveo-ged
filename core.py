@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Archiveo 13.3 - moteur : chemins, journal, base, OCR + vieux scans, reconnaissance de styles renforcee, conservation legale, mises a jour."""
+"""Archiveo 13.5 - moteur : chemins, journal, base, OCR + vieux scans, reconnaissance de styles renforcee, conservation legale, mises a jour."""
 import re, os, io, sys, json, hashlib, sqlite3, shutil, platform, traceback, zipfile, subprocess, difflib, unicodedata, uuid, time
 import urllib.request, urllib.parse, statistics, functools
 from datetime import datetime, date, timedelta
 from pathlib import Path
 
 APP_NAME = "Archiveo"
-APP_VERSION = "13.3"
+APP_VERSION = "13.5"
 BUILD_DATE = "2026-12-13"
 OCR_LANG = "fra"
 KNOWN_THRESHOLD = 0.90     # >= : style reconnu automatiquement
@@ -205,9 +205,8 @@ FIELDS = {"logo": "Logo / identité visuelle", "emetteur": "Émetteur / sociét�
           "iban": "IBAN", "autre": "Autre (nom libre)"}
 FIELD_COLORS = {"logo": "#e11d48", "emetteur": "#7c3aed", "type": "#0ea5e9", "numero": "#2563eb", "date": "#16a34a",
                 "periode": "#0d9488", "montant": "#d97706", "client": "#db2777", "siret": "#0891b2", "iban": "#4b5563", "autre": "#f97316"}
-LAYOUTS = {"cat/annee/mois": "Rangement / Année / Mois",
-           "cat/emetteur/annee": "Rangement / Émetteur / Année",
-           "cat/emetteur/annee/mois": "Rangement / Émetteur / Année / Mois"}
+LAYOUTS = {"cat/annee": "Rangement / Année"}      # 13.5 : classement par date uniquement (plus de dossiers par mois ni par emetteur)
+DEFAULT_LAYOUT = "cat/annee"
 MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 MONTH_ALIASES = {"fevrier": 2, "aout": 8, "decembre": 12}
 BASE_KEYS = ("emetteur", "numero", "montant", "date", "periode", "type")
@@ -1158,7 +1157,7 @@ def analyze_pdf(path, templates, force_tpl_id=None, known_issuers=None, orig_pat
            "text": text, "date_text": dtext, "ocr": rd["ocr"], "ocr_score": round(rd["score"], 2), "scan_info": rd["info"], "work_path": rd["work_path"],
            "low_conf": bool(rd["ocr"] and rd["score"] < LOW_OCR), "page_hash": p_hash, "page_sig": p_sig, "score_detail": "",
            "template_id": None, "template_name": "", "template_score": 0.0,
-           "fields": {}, "title": Path(path).stem, "layout": "cat/annee/mois", "status": "unknown",
+           "fields": {}, "title": Path(path).stem, "layout": DEFAULT_LAYOUT, "status": "unknown",
            "cand_id": None, "cand_name": "", "cand_score": 0.0, "rule_id": "", **info}
     try:
         res["pages_sig"] = pages_signature(doc) if len(doc) > 1 else ""
@@ -1197,7 +1196,7 @@ def analyze_pdf(path, templates, force_tpl_id=None, known_issuers=None, orig_pat
         fields, ocr = apply_template(doc, best)
         res.update(template_id=best["id"], template_name=best["name"], template_score=round(bs, 2),
                    doc_type=best["doc_type"] or res["doc_type"], category=best["category"] or res["category"],
-                   layout=best.get("layout") or "cat/annee/mois", ocr=res["ocr"] or ocr)
+                   layout=best.get("layout") or DEFAULT_LAYOUT, ocr=res["ocr"] or ocr)
         zi = clean(fields.get("emetteur") or "")
         if best.get("issuer_name"):
             res["issuer"] = best["issuer_name"]           # le style designe son emetteur : plus de lecture approximative a corriger
@@ -1323,15 +1322,15 @@ def orig_dest(dest):
     return DIRS["orig"] / rel
 
 
-def build_destination(category, year, month, filename, issuer="", layout="cat/annee/mois"):
-    base = DIRS["lib"] / safe_name(category or "Divers")
-    for tok in (layout or "cat/annee/mois").split("/")[1:]:
-        if tok == "emetteur":
-            base /= safe_name(issuer or "Sans émetteur", 40)
-        elif tok == "annee":
-            base /= year or "Sans date"
-        elif tok == "mois" and year and month:
-            base /= f"{month} - {MONTHS_FR[int(month) - 1].capitalize()}"
+def year_dir(category, year):
+    """Dossier de classement : Bibliotheque / Rangement / Annee (« Sans date » si l'annee est inconnue)."""
+    y = str(year or "").strip()
+    return DIRS["lib"] / safe_name(category or "Divers") / (y if re.fullmatch(r"\d{4}", y) else "Sans date")
+
+
+def build_destination(category, year, month, filename, issuer="", layout=None):
+    """Classement par date uniquement : Rangement / Annee. Les parametres month, issuer et layout sont ignores (conserves pour compatibilite)."""
+    base = year_dir(category, year)
     base.mkdir(parents=True, exist_ok=True)
     dest, i = base / filename, 1
     while dest.exists():
@@ -1488,7 +1487,7 @@ class Database:
             out.append(d)
         return out
 
-    def save_template(self, name, doc_type, category, anchors, zones, page_hash="", layout="cat/annee/mois", date_pref="date",
+    def save_template(self, name, doc_type, category, anchors, zones, page_hash="", layout=DEFAULT_LAYOUT, date_pref="date",
                       issuer_name="", label_sig="", sig_samples=0, page_hashes="", pages_sig=""):
         tid = self.conn.execute("""INSERT INTO templates(name,doc_type,category,anchors,created_at,page_hash,layout,date_pref,issuer_name,label_sig,sig_samples,page_hashes,pages_sig)
                                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -1550,7 +1549,7 @@ class Database:
     def insert_document(self, a, v, status):
         fname = safe_name(f"{v['date'] or v['year'] or 'sans-date'} {v['doc_type']} {v['issuer']} {v['number']}", 110) + ".pdf"
         if status == "classé":
-            dest = build_destination(v["category"], v["year"], v["month"], fname, v["issuer"], v.get("layout") or "cat/annee/mois")
+            dest = build_destination(v["category"], v["year"], v["month"], fname, v["issuer"], v.get("layout") or DEFAULT_LAYOUT)
         else:
             dest = build_destination("_En attente" if status == "en attente" else "_A verifier", "", "", safe_name(a["original_name"], 110))
         main_src, orig_src = a["path"], a.get("original_path") or a["path"]
@@ -1572,7 +1571,7 @@ class Database:
              v.get("rule_id", ""), keep["until"], keep["mode"], v.get("event_date", ""), keep["label"],
              a.get("ocr_score", 1.0), ocr_path, a.get("scan_info", ""), orig_path))
         if status == "classé" and a.get("template_id"):
-            last = {"title": v["title"], "category": v["category"], "layout": v.get("layout") or "cat/annee/mois",
+            last = {"title": v["title"], "category": v["category"], "layout": v.get("layout") or DEFAULT_LAYOUT,
                     "doc_type": v["doc_type"], "client": (v.get("fields") or {}).get("client", ""), "rule_id": v.get("rule_id", "")}
             self.conn.execute("UPDATE templates SET last_values=? WHERE id=?", (json.dumps(last, ensure_ascii=False), a["template_id"]))
         self.conn.commit()
@@ -6439,3 +6438,132 @@ def duplicate_groups(self, progress=None):
         if lvl == "possible" and find(i) != find(j):
             out.append({"level": "possible", "score": sc, "reasons": rs, "docs": sorted((byid[i], byid[j]), key=lambda r: (-(r["ocr_score"] or 0.0), r["imported_at"] or ""))})
     return sorted(out, key=lambda g: (-LEVELS[g["level"]], -g["score"]))
+
+
+# ================================================================== 13.5 : CLASSEMENT PAR ANNEE (migration des documents existants)
+def _remove_empty_dirs(root, min_depth=1):
+    """Supprime les dossiers vides sous root (du plus profond au plus haut) ; les dossiers a moins de min_depth niveaux sous root sont conserves."""
+    n = 0
+    root = Path(root)
+    if not root.exists():
+        return 0
+    for d in sorted((p for p in root.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        try:
+            if len(d.relative_to(root).parts) >= min_depth and not any(d.iterdir()):
+                d.rmdir(); n += 1
+        except OSError:
+            pass
+    return n
+
+
+@_ext
+def relocate_documents(self, ids=None, progress=None, journal=None):
+    """Range les documents classes dans Rangement / Annee : deplace le fichier (et son original conserve), met la base a jour. ids=None : toute la bibliotheque.
+    Retourne {'moved','already','missing','errors','empty_dirs'} ; journal (liste) recoit une ligne par document deplace pour pouvoir annuler."""
+    q = "SELECT id, category, year, stored_path, original_path, ocr_path FROM documents WHERE status='classé'"
+    rows = self.conn.execute(q).fetchall()
+    if ids is not None:
+        want = set(ids); rows = [r for r in rows if r["id"] in want]
+    out = {"moved": 0, "already": 0, "missing": 0, "errors": 0, "empty_dirs": 0}
+    for k, r in enumerate(rows):
+        try:
+            src = Path(r["stored_path"] or "")
+            if not r["stored_path"] or not src.exists():
+                out["missing"] += 1; continue
+            target = year_dir(r["category"], r["year"])
+            if os.path.normcase(str(src.parent.resolve())) == os.path.normcase(str(target.resolve())):
+                out["already"] += 1; continue
+            dest = safe_move(src, target / src.name)
+            new_orig, new_ocr = r["original_path"] or "", r["ocr_path"] or ""
+            if new_orig and Path(new_orig).exists():
+                new_orig = str(safe_move(new_orig, orig_dest(dest)))
+            if new_ocr and Path(new_ocr).exists() and Path(new_ocr).parent == src.parent:
+                new_ocr = str(safe_move(new_ocr, dest.parent / Path(new_ocr).name))
+            self.conn.execute("UPDATE documents SET stored_path=?, original_path=?, ocr_path=? WHERE id=?", (str(dest), new_orig, new_ocr, r["id"]))
+            if journal is not None:
+                journal.append((r["id"], r["stored_path"], str(dest), r["original_path"] or "", new_orig, r["ocr_path"] or "", new_ocr))
+            out["moved"] += 1
+            if out["moved"] % 50 == 0:
+                self.conn.commit()
+        except Exception:
+            out["errors"] += 1; log_exception(f"Rangement par annee : document #{r['id']}")
+        if progress and k % 10 == 0:
+            progress(int(k * 100 / max(1, len(rows))), f"{k + 1}/{len(rows)} documents")
+    self.conn.commit()
+    if out["moved"]:
+        out["empty_dirs"] = _remove_empty_dirs(DIRS["lib"], 2) + _remove_empty_dirs(DIRS["orig"], 2)
+    return out
+
+
+@_ext
+def reorganize_by_year(self, progress=None):
+    """Reorganise TOUTE la bibliotheque en Rangement / Annee (suppression des dossiers par mois et par emetteur). Sauvegarde de la base + journal CSV pour annuler."""
+    import csv
+    self.snapshot("rangement_par_annee")
+    journal = []
+    out = self.relocate_documents(None, progress, journal)
+    if not journal:
+        out["journal"] = ""
+        log("Rangement par annee : rien a deplacer")
+        return out
+    DIRS["journaux"].mkdir(parents=True, exist_ok=True)
+    jp = DIRS["journaux"] / f"rangement_par_annee_{datetime.now():%Y%m%d_%H%M%S}.csv"
+    k_ = 1
+    while jp.exists():
+        jp = DIRS["journaux"] / f"rangement_par_annee_{datetime.now():%Y%m%d_%H%M%S}_{k_}.csv"; k_ += 1
+    with open(jp, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f, delimiter=";"); w.writerow(["id", "ancien_fichier", "nouveau_fichier", "ancien_original", "nouvel_original", "ancien_ocr", "nouvel_ocr"]); w.writerows(journal)
+    out["journal"] = str(jp)
+    log(f"Rangement par annee : {out['moved']} deplace(s), {out['already']} deja bien rangé(s), {out['missing']} introuvable(s), {out['errors']} erreur(s), {out['empty_dirs']} dossier(s) vide(s) supprime(s) ; journal {jp}")
+    return out
+
+
+def last_reorganization_journal():
+    try:
+        return sorted(DIRS["journaux"].glob("rangement_par_annee_*.csv"), key=lambda p: (p.stat().st_mtime, p.name))[-1]
+    except IndexError:
+        return None
+
+
+@_ext
+def undo_reorganization(self, journal=None, progress=None):
+    """Annule le dernier rangement par annee : remet chaque fichier a son ancien emplacement (d'apres le journal CSV)."""
+    import csv
+    jp = Path(journal) if journal else last_reorganization_journal()
+    if not jp or not Path(jp).exists():
+        raise RuntimeError("Aucun journal de rangement à annuler.")
+    with open(jp, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f, delimiter=";"))
+    out = {"restored": 0, "missing": 0, "errors": 0}
+    for k, r in enumerate(rows):
+        try:
+            cur = Path(r["nouveau_fichier"])
+            if not cur.exists():
+                out["missing"] += 1; continue
+            back = safe_move(cur, r["ancien_fichier"])
+            orig = r["ancien_original"]
+            if orig and r["nouvel_original"] and Path(r["nouvel_original"]).exists():
+                orig = str(safe_move(r["nouvel_original"], orig))
+            ocr = r["ancien_ocr"]
+            if ocr and r["nouvel_ocr"] and Path(r["nouvel_ocr"]).exists():
+                ocr = str(safe_move(r["nouvel_ocr"], ocr))
+            self.conn.execute("UPDATE documents SET stored_path=?, original_path=?, ocr_path=? WHERE id=?", (str(back), orig, ocr, int(r["id"])))
+            out["restored"] += 1
+        except Exception:
+            out["errors"] += 1; log_exception("Annulation du rangement par annee")
+        if progress and k % 10 == 0:
+            progress(int(k * 100 / max(1, len(rows))), f"{k + 1}/{len(rows)}")
+    self.conn.commit()
+    _remove_empty_dirs(DIRS["lib"], 2); _remove_empty_dirs(DIRS["orig"], 2)
+    return out
+
+
+@_ext
+def misplaced_count(self):
+    """Nombre de documents classes dont le fichier n'est pas dans Rangement / Annee (pour proposer la reorganisation)."""
+    n = 0
+    for r in self.conn.execute("SELECT category, year, stored_path FROM documents WHERE status='classé'"):
+        p = Path(r["stored_path"] or "")
+        if r["stored_path"] and p.exists() and os.path.normcase(str(p.parent)) != os.path.normcase(str(year_dir(r["category"], r["year"]))):
+            n += 1
+    return n

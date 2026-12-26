@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Archiveo 13.3 - interface : reconnaissance de style renforcee (90 %), vieux scans, conservation legale, mises a jour, OCR."""
+"""Archiveo 13.5 - interface : reconnaissance de style renforcee (90 %), vieux scans, conservation legale, mises a jour, OCR."""
 import sys, os, re, shutil, datetime, json, threading, subprocess, time
 from pathlib import Path
 import core
@@ -83,6 +83,26 @@ def make_style(t):
 
 def card():
     f = QFrame(); f.setObjectName("card"); return f
+
+
+def fit_screen(w, width, height, minw=None, minh=None):
+    """Taille souhaitee bornee a l'ecran disponible (portables 1366x768, mise a l'echelle Windows 125-150 % : sans cela, des champs et boutons sortent de l'ecran)."""
+    try:
+        scr = None
+        try: scr = w.screen()
+        except Exception: pass
+        g = (scr or QApplication.primaryScreen()).availableGeometry()
+        aw, ah = max(600, g.width() - 24), max(450, g.height() - 48)
+    except Exception:
+        aw, ah = width, height
+    if minw is not None: w.setMinimumSize(min(minw, aw), min(minh, ah))
+    w.resize(min(width, aw), min(height, ah))
+
+
+def make_form():
+    """Formulaire qui ne coupe plus les champs : les lignes trop larges passent sous leur libelle."""
+    f = QFormLayout(); f.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow); f.setRowWrapPolicy(QFormLayout.WrapLongRows); f.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+    return f
 
 
 def label(text, name=None):
@@ -684,7 +704,7 @@ class ScanStudio(QDialog):
     def __init__(self, parent, pdf_path, import_mode=False, batch=None):
         super().__init__(parent)
         self.batch = [str(x) for x in batch] if batch else None; self.batch_results = []
-        self.setWindowTitle(f"Atelier scan - retouche en lot ({len(self.batch)} fichiers)" if self.batch else f"Atelier scan - {Path(pdf_path).name}"); self.resize(1440, 900)
+        self.setWindowTitle(f"Atelier scan - retouche en lot ({len(self.batch)} fichiers)" if self.batch else f"Atelier scan - {Path(pdf_path).name}"); fit_screen(self, 1440, 900)
         self.src_path, self.result_path, self.import_mode = str(pdf_path), "", import_mode
         self.doc = fitz.open(self.src_path); self.n = len(self.doc); self.page = 0
         self.overrides, self.base_cache, self.s1_cache = {}, {}, {}
@@ -983,7 +1003,7 @@ class ScannerDialog(QDialog):
         self.result_path, self.original_path, self.retouch = "", "", True
         self.preview_img, self.area, self._preview_mode, self._area_item = None, None, False, None
         self._calibrate = self._then_scan = self._cal_done = self._preset_manual = False; self._undo = None; self._auto_preset = None
-        self.setWindowTitle("Scanner depuis l'imprimante multifonction"); self.resize(1320, 820)
+        self.setWindowTitle("Scanner depuis l'imprimante multifonction"); fit_screen(self, 1320, 820)
         outer = QHBoxLayout(self)
         left = QVBoxLayout()
         left.addWidget(label("Scanner", "h2"))
@@ -1443,7 +1463,7 @@ class StyleWizard(QDialog):
         super().__init__(parent)
         self.db, self.a, self.template_id = db, a, None
         self.setWindowTitle(f"Nouveau style de document ({index}/{total}) - {a['original_name']}")
-        self.resize(1360, 840)
+        fit_screen(self, 1360, 840)
         self.doc = fitz.open(a.get("work_path") or a["path"])
         self.canvas = PageCanvas(self.doc)
         self.canvas.view.drawn.connect(self.on_drawn)
@@ -1464,20 +1484,18 @@ class StyleWizard(QDialog):
         l1.addStretch(); self.stack.addWidget(p1)
         p2 = QWidget(); l2 = QVBoxLayout(p2)
         l2.addWidget(label("Dernières questions", "step"))
-        form = QFormLayout()
+        form = make_form()
         self.q_type = QComboBox(); self.q_type.setEditable(True)
         self.q_type.addItems(["Facture", "Fiche de paie", "Contrat", "Relevé bancaire", "Impôts", "Assurance", "Justificatif", "Devis", "Document"])
         self.q_issuer = QLineEdit()
         self.q_cat = QComboBox(); self.q_cat.addItems(db.categories())
         b_new = QPushButton("+"); b_new.setObjectName("secondary"); b_new.setFixedWidth(34); b_new.clicked.connect(self.new_cat)
         rc = QHBoxLayout(); rc.addWidget(self.q_cat, 1); rc.addWidget(b_new)
-        self.q_layout = QComboBox()
-        for k, v in LAYOUTS.items(): self.q_layout.addItem(v, k)
         self.q_datepref = QComboBox(); self.q_datepref.addItem("Date exacte du document", "date"); self.q_datepref.addItem("Période (mois / année)", "periode")
         self.q_anchors = QLineEdit(); self.q_anchors.setPlaceholderText("mots qui identifient ce style, séparés par des virgules")
         self.q_name = QLineEdit()
         form.addRow("Type de document", self.q_type); form.addRow("Nom de l'émetteur", self.q_issuer); form.addRow("Ranger dans", rc)
-        form.addRow("Organisation", self.q_layout); form.addRow("Date de classement", self.q_datepref)
+        form.addRow("Date de classement", self.q_datepref)
         form.addRow("Mots repères", self.q_anchors); form.addRow("Nom du style", self.q_name)
         l2.addLayout(form)
         self.result_lbl = label("", "muted"); l2.addWidget(self.result_lbl)
@@ -1487,7 +1505,7 @@ class StyleWizard(QDialog):
         p3 = QWidget(); l3 = QVBoxLayout(p3)
         l3.addWidget(label("Zones libres (facultatif)", "step"))
         l3.addWidget(label("Ajoutez toute autre information à reconnaître sur ce type de document : n° de contrat, plaque, référence client, n° de sécurité sociale... Tapez son nom, choisissez son rôle, puis tracez la zone sur le document (changez de page avec la barre au-dessus si besoin). Vous pouvez en ajouter autant que vous voulez.", "muted"))
-        ff = QFormLayout(); self.free_name = QLineEdit(); self.free_name.setPlaceholderText("ex. N° de contrat")
+        ff = make_form(); self.free_name = QLineEdit(); self.free_name.setPlaceholderText("ex. N° de contrat")
         self.free_role = QComboBox(); self.free_role.addItem("Lire une information (champ personnalisé)", "field"); self.free_role.addItem("Aider à reconnaître ce style (mot repère)", "anchor")
         ff.addRow("Nom de la zone", self.free_name); ff.addRow("Rôle", self.free_role); l3.addLayout(ff)
         l3.addWidget(label("Puis tracez un rectangle sur le document : la zone est ajoutée à la liste.", "muted"))
@@ -1646,7 +1664,6 @@ class StyleWizard(QDialog):
         base_anchor = [issuer.lower()] if issuer and len(issuer) < 60 else []
         self.q_anchors.setText(", ".join(base_anchor + [w for w in self.free_anchor_words() if w not in base_anchor])); self.q_name.setText(f"{dt} - {issuer}"[:80])
         if "periode" in self.zones and "date" not in self.zones: self.q_datepref.setCurrentIndex(1)
-        self.q_layout.setCurrentIndex(1 if dt.lower().startswith("facture") else 0)
         lines = [f"• {FIELDS[k]} : {v}" + (f"  ({page_caption(self.zpage[k])})" if self.zpage.get(k, 0) != 0 else "") for k, v in fields.items() if k in FIELDS and v] or ["(aucune valeur lue dans les zones)"]
         lines += [f"• {k} : {v}  ({page_caption(next((z['page'] for z in self.free if z['label'] == k), 0))})" for k, v in fields.items() if k not in FIELDS and v]
         self.result_lbl.setText("Valeurs lues dans vos zones :\n" + "\n".join(lines))
@@ -1656,7 +1673,7 @@ class StyleWizard(QDialog):
             QMessageBox.warning(self, "Nom requis", "Donnez un nom à ce style."); return
         self.template_id = self.db.save_template(
             self.q_name.text().strip(), self.q_type.currentText(), self.q_cat.currentText(), self.q_anchors.text(), self.zone_dicts(),
-            layout=self.q_layout.currentData(), date_pref=self.q_datepref.currentData(), issuer_name=self.q_issuer.text().strip(),
+            layout=core.DEFAULT_LAYOUT, date_pref=self.q_datepref.currentData(), issuer_name=self.q_issuer.text().strip(),
             **style_signature_args(self.doc[0], self.doc))
         self.accept()
 
@@ -1665,13 +1682,13 @@ class TemplateEditor(QDialog):
     def __init__(self, parent, db, pdf_path):
         super().__init__(parent)
         self.db, self.zones = db, []
-        self.setWindowTitle("Nouveau style manuel - dessinez les zones"); self.resize(1320, 820)
+        self.setWindowTitle("Nouveau style manuel - dessinez les zones"); fit_screen(self, 1320, 820)
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try: self.doc = fitz.open(core.working_copy(pdf_path))
         finally: QApplication.restoreOverrideCursor()
         self.canvas = PageCanvas(self.doc); self.canvas.view.drawn.connect(self.on_drawn)
         self.nav = PageBar(len(self.doc)); self.nav.changed.connect(self.on_page)
-        side = QVBoxLayout(); form = QFormLayout()
+        side = QVBoxLayout(); form = make_form()
         self.name = QLineEdit(Path(pdf_path).stem)
         self.doc_type = QComboBox(); self.doc_type.setEditable(True)
         self.doc_type.addItems(["Facture", "Fiche de paie", "Contrat", "Relevé bancaire", "Impôts", "Assurance", "Justificatif", "Document"])
@@ -1752,12 +1769,13 @@ class ValidateDialog(QDialog):
 
     def __init__(self, parent, db, a, index, total):
         super().__init__(parent); self.db, self.a = db, a; self.picked_zones = {}
-        self.setWindowTitle(f"Où ranger ce document ? ({index}/{total})"); self.resize(1340, 900); self.setMinimumSize(1000, 640)
+        self.setWindowTitle(f"Où ranger ce document ? ({index}/{total})"); fit_screen(self, 1340, 900, 1000, 640)
         outer = QHBoxLayout(self)
         self.pdf_view = ComparePdfPreview(); load_doc_preview(self.pdf_view, a)
-        outer.addWidget(self.pdf_view, 5)
-        rcol = QVBoxLayout(); outer.addLayout(rcol, 6)
-        body = QWidget(); lay = QVBoxLayout(body)
+        self.pdf_view.setMinimumWidth(320)
+        outer.addWidget(self.pdf_view, 4)
+        rcol = QVBoxLayout(); outer.addLayout(rcol, 7)
+        body = QWidget(); body.setMinimumWidth(430); lay = QVBoxLayout(body)
         sc = QScrollArea(); sc.setWidgetResizable(True); sc.setWidget(body); sc.setFrameShape(QFrame.NoFrame); rcol.addWidget(sc, 1)
         lay.addWidget(label(a["original_name"], "h2"))
         if a["template_id"]:
@@ -1784,28 +1802,25 @@ class ValidateDialog(QDialog):
             r_ = nd["row"]; why_ = " ; ".join(nd.get("reasons") or []) or "ressemblance du texte"; head_ = "⚠ Ce document est très probablement déjà archivé" if nd.get("level") == "tres_probable" else "ℹ Ce document ressemble à un document déjà archivé"
             nl_ = label(f"{head_} : « {r_['title']} » (importé le {(r_['imported_at'] or '')[:10]}). Raison : {why_}. S'il s'agit du même document, choisissez « Ignorer » ; sinon classez-le normalement.", "warn"); nl_.setWordWrap(True); lay.addWidget(nl_)
             b_nd = QPushButton("👁 Ouvrir le document déjà archivé"); b_nd.setObjectName("secondary"); b_nd.clicked.connect(lambda: open_path(r_["stored_path"])); lay.addWidget(b_nd)
-        form = QFormLayout()
+        form = make_form()
         self.title = QLineEdit(a["title"]); self.category = QComboBox(); self.category.addItems(db.categories()); self.category.setCurrentText(a["category"])
         b_new = QPushButton("+"); b_new.setObjectName("secondary"); b_new.setFixedWidth(34); b_new.clicked.connect(self.new_cat)
         row = QHBoxLayout(); row.addWidget(self.category, 1); row.addWidget(b_new)
-        self.layout_box = QComboBox()
-        for k, v in LAYOUTS.items(): self.layout_box.addItem(v, k)
-        self.layout_box.setCurrentIndex(max(0, self.layout_box.findData(a.get("layout", "cat/annee/mois"))))
         self.doc_type = QLineEdit(a["doc_type"]); self.issuer = QLineEdit(a["issuer"]); self.number = QLineEdit(a["number"]); self.amount = QLineEdit(a["amount"])
         self.date = QLineEdit(a["date"]); self.date.setPlaceholderText("AAAA-MM-JJ"); self.year = QLineEdit(a["year"]); self.month = QLineEdit(a["month"])
         self.extra = {k: QLineEdit(v) for k, v in a["fields"].items()}
-        form.addRow("Titre", self.title); form.addRow("Rangement", row); form.addRow("Organisation", self.layout_box); form.addRow("Type", self.doc_type)
+        form.addRow("Titre", self.title); form.addRow("Rangement", row); form.addRow("Type", self.doc_type)
         form.addRow("Émetteur", self.alt_row(self.issuer, [(x, x) for x in a.get("issuer_alts", [])], a["issuer"])); ncands = a.get("number_cands") or [{"value": x, "label": ""} for x in a.get("number_alts", [])]
         form.addRow("Numéro", self.alt_row(self.number, [((f"{x['value']}   ·   {x['label']}" if x.get("label") else x["value"]), x["value"]) for x in ncands], a["number"]))
         acands = a.get("amount_cands") or [{"value": x, "label": ""} for x in a.get("amount_alts", [])]
         amount_row = self.alt_row(self.amount, [((f"{x['value']}   ·   {x['label']}" if x.get("label") else x["value"]), x["value"]) for x in acands], a["amount"])
-        b_pa = QPushButton("🎯 Sélectionner sur le PDF"); b_pa.setObjectName("secondary"); b_pa.clicked.connect(lambda: self.reselect_field("amount")); amount_row.layout().addWidget(b_pa)
+        b_pa = QPushButton("🎯 Sur le PDF"); b_pa.setObjectName("secondary"); b_pa.setToolTip("Sélectionner la valeur finale sur le PDF"); b_pa.clicked.connect(lambda: self.reselect_field("amount")); amount_row.layout().addWidget(b_pa)
         form.addRow("Valeur finale", amount_row)
         if a.get("amount_reason"):
             self.amount_note = label(a["amount_reason"], "warn" if a.get("amount_weak") else "muted"); self.amount_note.setWordWrap(True); form.addRow("", self.amount_note)
         dalts = [(((fr_date(d["iso"]) if d["iso"] else f"{d['month']}/{d['year']}") + (f"   ·   {d['ctx']}" if d.get("ctx") else "")), d) for d in a.get("date_alts", [])]
         date_row = self.alt_row(self.date, dalts, a["date"], self.pick_date)
-        b_pick = QPushButton("🎯 Sélectionner la date sur le PDF"); b_pick.setObjectName("secondary"); b_pick.clicked.connect(self.reselect_date); date_row.layout().addWidget(b_pick)
+        b_pick = QPushButton("🎯 Sur le PDF"); b_pick.setObjectName("secondary"); b_pick.setToolTip("Sélectionner la date sur le PDF"); b_pick.clicked.connect(self.reselect_date); date_row.layout().addWidget(b_pick)
         form.addRow("Date exacte", date_row)
         near_today = False
         try: near_today = bool(a.get("date")) and abs((datetime.date.fromisoformat(a["date"]) - datetime.date.today()).days) <= 2 and len(a.get("date_alts", [])) > 1
@@ -1817,7 +1832,7 @@ class ValidateDialog(QDialog):
         form.addRow("Année", self.year); form.addRow("Mois", self.month)
         self.extra.setdefault("client", QLineEdit(""))
         client_row = self.alt_row(self.extra["client"], [(x, x) for x in a.get("client_alts", [])], self.extra["client"].text())
-        b_pc = QPushButton("🎯 Sélectionner sur le PDF"); b_pc.setObjectName("secondary"); b_pc.clicked.connect(lambda: self.reselect_field("client")); client_row.layout().addWidget(b_pc)
+        b_pc = QPushButton("🎯 Sur le PDF"); b_pc.setObjectName("secondary"); b_pc.setToolTip("Sélectionner le client sur le PDF"); b_pc.clicked.connect(lambda: self.reselect_field("client")); client_row.layout().addWidget(b_pc)
         form.addRow("Client / destinataire", client_row)
         if a.get("client_reason") and self.extra["client"].text():
             self.client_note = label(a["client_reason"], "muted"); self.client_note.setWordWrap(True); form.addRow("", self.client_note)
@@ -1825,7 +1840,7 @@ class ValidateDialog(QDialog):
             if k != "client": form.addRow(k, w)
         lay.addLayout(form); self.dest = label("", "muted"); lay.addWidget(self.dest)
         lay.addWidget(label("⚖ Durée de conservation légale (Service-Public.gouv.fr)", "h2"))
-        f2 = QFormLayout()
+        f2 = make_form()
         self.rule_box = make_rule_box(a.get("rule_id", ""))
         self.event_edit = QLineEdit()
         rr = QHBoxLayout(); rr.addWidget(self.rule_box, 1)
@@ -1833,7 +1848,7 @@ class ValidateDialog(QDialog):
         b_new_rule.clicked.connect(lambda: quick_new_rule(self, self.rule_box)); rr.addWidget(b_new_rule)
         f2.addRow("Règle", rr); f2.addRow("Date de l'événement", self.event_edit)
         lay.addLayout(f2); self.keep_lbl = label("", "muted"); lay.addWidget(self.keep_lbl)
-        self.category.currentTextChanged.connect(self.preview); self.layout_box.currentIndexChanged.connect(self.preview)
+        self.category.currentTextChanged.connect(self.preview)
         for w in (self.date, self.year, self.month, self.issuer): w.textChanged.connect(self.preview)
         for w in (self.date, self.year, self.month, self.event_edit): w.textChanged.connect(self.keep_preview)
         self.rule_box.currentIndexChanged.connect(self.keep_preview)
@@ -1852,9 +1867,9 @@ class ValidateDialog(QDialog):
         for lab, val in alts:
             key = str(val if not isinstance(val, dict) else val.get("iso") or f"{val.get('month')}/{val.get('year')}")
             if key and key not in seen: seen.add(key); items.append((lab, val))
-        box = QHBoxLayout(); box.setContentsMargins(0, 0, 0, 0); box.addWidget(edit, 1)
+        box = QHBoxLayout(); box.setContentsMargins(0, 0, 0, 0); edit.setMinimumWidth(130); box.addWidget(edit, 1)
         if items:
-            cb = QComboBox(); cb.setMinimumWidth(170); cb.addItem("Autres propositions…", None)
+            cb = QComboBox(); cb.setMinimumWidth(130); cb.setMinimumContentsLength(12); cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon); cb.setToolTip("Autres propositions trouvées dans le document"); cb.addItem("Autres propositions…", None)
             for lab, val in items: cb.addItem(str(lab)[:60], val)
             cb.activated.connect(lambda i, cb=cb, edit=edit: (on_pick(cb.itemData(i)) if on_pick else edit.setText(str(cb.itemData(i)))) if cb.itemData(i) is not None else None)
             box.addWidget(cb)
@@ -1893,11 +1908,7 @@ class ValidateDialog(QDialog):
 
     def preview(self):
         _, y, m = self._ym()
-        parts = [self.category.currentText()]
-        for tok in self.layout_box.currentData().split("/")[1:]:
-            if tok == "emetteur": parts.append(self.issuer.text() or "Sans émetteur")
-            elif tok == "annee": parts.append(y or "Sans date")
-            elif tok == "mois" and y and m: parts.append(m)
+        parts = [self.category.currentText(), y if re.fullmatch(r"\d{4}", str(y or "")) else "Sans date"]
         self.dest.setText("Destination : Bibliotheque / " + " / ".join(parts))
 
     def keep_preview(self):
@@ -1911,7 +1922,7 @@ class ValidateDialog(QDialog):
     def values(self):
         iso, y, m = self._ym()
         return dict(title=self.title.text(), category=self.category.currentText(), doc_type=self.doc_type.text(), issuer=self.issuer.text(), number=self.number.text(),
-                    amount=self.amount.text(), date=iso or self.date.text(), year=y, month=m, layout=self.layout_box.currentData(),
+                    amount=self.amount.text(), date=iso or self.date.text(), year=y, month=m, layout=core.DEFAULT_LAYOUT,
                     rule_id=self.rule_box.currentData() or "", event_date=self.event_edit.text().strip(),
                     fields={k: w.text() for k, w in self.extra.items()})
 
@@ -1953,7 +1964,7 @@ class RuleEditDialog(QDialog):
             off = rule.get("officiel") or {}
             lay.addWidget(label(f"Valeur officielle (Service-Public.gouv.fr) : {off.get('duree', '')}", "step"))
             if rule.get("precisions"): lay.addWidget(label(rule["precisions"], "muted"))
-        f = QFormLayout()
+        f = make_form()
         self.theme = QLineEdit(rule["theme"] if rule else "Personnel"); self.nom = QLineEdit(rule["nom"] if rule else "")
         self.mode = QComboBox()
         for k, v in core.RULE_MODES.items(): self.mode.addItem(v, k)
@@ -1992,7 +2003,7 @@ class ApplyCategoryRuleDialog(QDialog):
         super().__init__(parent); self.setWindowTitle(f"Règle de conservation - {category}"); self.setMinimumWidth(560)
         lay = QVBoxLayout(self); lay.addWidget(label(category, "h2"))
         lay.addWidget(label("La règle choisie s'applique à tous les documents de ce rangement. Les dates fixées à la main sont remplacées, sauf si vous cochez « seulement les documents sans règle ».", "muted"))
-        f = QFormLayout(); self.rule_box = make_rule_box(""); rr = QHBoxLayout(); rr.addWidget(self.rule_box, 1)
+        f = make_form(); self.rule_box = make_rule_box(""); rr = QHBoxLayout(); rr.addWidget(self.rule_box, 1)
         b = QPushButton("＋"); b.setObjectName("secondary"); b.setFixedWidth(34); b.clicked.connect(lambda: quick_new_rule(self, self.rule_box)); rr.addWidget(b)
         self.event_edit = QLineEdit(); self.event_edit.setPlaceholderText("AAAA-MM-JJ (si la règle part d'un événement)")
         self.only_unset = QCheckBox("Seulement les documents qui n'ont pas encore de règle"); f.addRow("Règle", rr); f.addRow("Date de l'événement", self.event_edit); f.addRow("", self.only_unset); lay.addLayout(f)
@@ -2012,7 +2023,7 @@ class PickDateDialog(QDialog):
     def __init__(self, parent, path, name="", kind="date"):
         super().__init__(parent); self.result = None; self.rect_n = None; self.kind = kind
         short, long_ = self.KINDS[kind]
-        self.setWindowTitle(f"Sélectionner {short} sur le PDF - " + str(name)); self.resize(1280, 860); self.setMinimumSize(900, 600)
+        self.setWindowTitle(f"Sélectionner {short} sur le PDF - " + str(name)); fit_screen(self, 1280, 860, 900, 600)
         self.doc = fitz.open(str(path)); self.canvas = PageCanvas(self.doc); self.canvas.view.drawn.connect(self.on_drawn)
         self.nav = PageBar(len(self.doc)); self.nav.cb_last.setVisible(False); self.nav.changed.connect(self.on_page)
         left = QVBoxLayout(); left.addWidget(self.nav); left.addWidget(self.canvas.view, 1)
@@ -2074,7 +2085,7 @@ class FieldFixDialog(QDialog):
     def __init__(self, parent, db, doc, field):
         super().__init__(parent); self.db, self.doc, self.field, self.result_value, self.picked = db, doc, field, None, None
         short, title, example = self.NAMES[field]
-        self.setWindowTitle(f"Corriger {short} - " + str(doc["title"] or "")); self.resize(1280, 820); self.setMinimumSize(980, 600)
+        self.setWindowTitle(f"Corriger {short} - " + str(doc["title"] or "")); fit_screen(self, 1280, 820, 980, 600)
         cur = {"amount": doc["amount"], "number": doc["number"], "issuer": doc["issuer"]}.get(field) or (core.doc_client(doc) if field == "client" else "")
         outer = QHBoxLayout(self)
         self.preview = ComparePdfPreview(); orig = doc["original_path"] if doc["original_path"] and Path(doc["original_path"]).exists() else None; self.preview.load(doc["stored_path"], orig); outer.addWidget(self.preview, 5)
@@ -2115,7 +2126,7 @@ class DateFixDialog(QDialog):
 
     def __init__(self, parent, db, doc):
         super().__init__(parent); self.db, self.doc, self.result_iso, self.picked = db, doc, None, None
-        self.setWindowTitle("Corriger la date - " + str(doc["title"] or "")); self.resize(1280, 820); self.setMinimumSize(980, 600)
+        self.setWindowTitle("Corriger la date - " + str(doc["title"] or "")); fit_screen(self, 1280, 820, 980, 600)
         outer = QHBoxLayout(self)
         self.preview = ComparePdfPreview(); orig = doc["original_path"] if doc["original_path"] and Path(doc["original_path"]).exists() else None; self.preview.load(doc["stored_path"], orig); outer.addWidget(self.preview, 5)
         side = QVBoxLayout(); side.addWidget(label("Quelle est la bonne date du document ?", "h2"))
@@ -2153,7 +2164,7 @@ class LearningDialog(QDialog):
     """Ce qu'Archiveo a appris sur les dates : taux de reussite, libelles appris, libelles ecartes (modifiables)."""
 
     def __init__(self, parent, db):
-        super().__init__(parent); self.db = db; self.field = "date"; self.setWindowTitle("Apprentissage de la reconnaissance"); self.resize(900, 640)
+        super().__init__(parent); self.db = db; self.field = "date"; self.setWindowTitle("Apprentissage de la reconnaissance"); fit_screen(self, 900, 640)
         lay = QVBoxLayout(self)
         top = QHBoxLayout(); top.addWidget(label("Champ :", "h2")); self.field_box = QComboBox()
         for k_, v_ in (("date", "Date du document"), ("amount", "Valeur finale"), ("client", "Client / destinataire"), ("number", "Numéro de document"), ("issuer", "Émetteur (lectures refusées)")): self.field_box.addItem(v_, k_)
@@ -2211,7 +2222,7 @@ class RetentionEditDialog(QDialog):
         super().__init__(parent); self.doc = doc
         self.setWindowTitle("Conservation légale du document"); self.setMinimumWidth(620)
         lay = QVBoxLayout(self); lay.addWidget(label(doc["title"], "h2"))
-        f = QFormLayout(); self.rule_box = make_rule_box(doc["rule_id"] or ""); self.event_edit = QLineEdit(doc["event_date"] or "")
+        f = make_form(); self.rule_box = make_rule_box(doc["rule_id"] or ""); self.event_edit = QLineEdit(doc["event_date"] or "")
         rr = QHBoxLayout(); rr.addWidget(self.rule_box, 1)
         b_new_rule = QPushButton("＋"); b_new_rule.setObjectName("secondary"); b_new_rule.setFixedWidth(34); b_new_rule.setToolTip("Créer une règle personnelle (ex. licence de 1 an)")
         b_new_rule.clicked.connect(lambda: (quick_new_rule(self, self.rule_box), self.update_info())); rr.addWidget(b_new_rule)
@@ -2245,7 +2256,7 @@ class SettingsDialog(QDialog):
         super().__init__(parent); self.settings = settings
         self.setWindowTitle("Paramètres d'Archiveo"); self.setMinimumWidth(660)
         lay = QVBoxLayout(self)
-        form = QFormLayout()
+        form = make_form()
         self.user = QLineEdit(str(settings.value("user", "")))
         self.strict = QComboBox()
         self.strict.addItem("Stricte : reconnaissance automatique à 90 % et plus (recommandé)", "0.90")
@@ -2501,7 +2512,7 @@ class DocDetailsDialog(QDialog):
     """Fiche d'un document : etiquettes, champs personnalises, sujet, versions, historique."""
 
     def __init__(self, parent, db, doc):
-        super().__init__(parent); self.db, self.doc = db, doc; self.setWindowTitle(f"Détails : {doc['title']}"); self.resize(760, 600)
+        super().__init__(parent); self.db, self.doc = db, doc; self.setWindowTitle(f"Détails : {doc['title']}"); fit_screen(self, 760, 600)
         lay = QVBoxLayout(self); tabs = QTabWidget(); lay.addWidget(tabs, 1)
         self.have = set(db.doc_tag_names(doc["id"]))
         t = QWidget(); tl = QVBoxLayout(t); tl.addWidget(label("Cochez les étiquettes de ce document (plusieurs possibles).", "muted"))
@@ -2568,7 +2579,7 @@ class DocDetailsDialog(QDialog):
 
 class BulkDialog(QDialog):
     def __init__(self, parent, db, n):
-        super().__init__(parent); self.setWindowTitle(f"Modifier {n} document(s)"); self.resize(520, 360); f = QFormLayout(self)
+        super().__init__(parent); self.setWindowTitle(f"Modifier {n} document(s)"); fit_screen(self, 520, 360); f = QFormLayout(self)
         self.add_tags = QLineEdit(); self.add_tags.setPlaceholderText("étiquette1, étiquette2")
         self.rem_tags = QLineEdit(); self.rem_tags.setPlaceholderText("étiquettes à retirer")
         self.subject = QComboBox(); self.subject.addItem("(inchangé)", -2); self.subject.addItem("(aucun sujet)", 0)
@@ -2588,7 +2599,7 @@ class BulkDialog(QDialog):
 
 class RuleDialog(QDialog):
     def __init__(self, parent, db, rule=None):
-        super().__init__(parent); self.setWindowTitle("Règle d'import"); self.resize(560, 460); f = QFormLayout(self)
+        super().__init__(parent); self.setWindowTitle("Règle d'import"); fit_screen(self, 560, 460); f = QFormLayout(self)
         act = {}
         if rule:
             try: act = json.loads(rule["actions"] or "{}")
@@ -2631,7 +2642,7 @@ class PickStyleDialog(QDialog):
 
     def __init__(self, parent, db, a, index=0, total=0, allow_new=True, allow_later=True):
         super().__init__(parent); self.choice = None; self.db = db
-        self.setWindowTitle("Rattacher à un style connu" + (f" ({index}/{total})" if total else "") + f" - {a['original_name']}"); self.resize(1280, 860); self.setMinimumSize(980, 620)
+        self.setWindowTitle("Rattacher à un style connu" + (f" ({index}/{total})" if total else "") + f" - {a['original_name']}"); fit_screen(self, 1280, 860, 980, 620)
         outer = QHBoxLayout(self)
         self.preview = ComparePdfPreview(); load_doc_preview(self.preview, a); outer.addWidget(self.preview, 5)
         side = QVBoxLayout(); side.addWidget(label("Ce document ressemble-t-il à un style connu ?", "h2")); side.addWidget(label(a["original_name"], "muted"))
@@ -2668,7 +2679,7 @@ class SameStyleDialog(QDialog):
     """« Est-ce le meme style ? » avec l'apercu du document (toutes les pages) a cote du style memorise."""
 
     def __init__(self, parent, db, a, index=0, total=0):
-        super().__init__(parent); self.setWindowTitle("Style proche" + (f" ({index}/{total})" if total else "") + f" - {a['original_name']}"); self.resize(1280, 860); self.setMinimumSize(980, 620)
+        super().__init__(parent); self.setWindowTitle("Style proche" + (f" ({index}/{total})" if total else "") + f" - {a['original_name']}"); fit_screen(self, 1280, 860, 980, 620)
         outer = QHBoxLayout(self)
         self.preview = ComparePdfPreview(); load_doc_preview(self.preview, a); outer.addWidget(self.preview, 5)
         side = QVBoxLayout(); side.addWidget(label("Quel est ce document ?", "h2")); side.addWidget(label(a["original_name"], "muted"))
@@ -2697,7 +2708,7 @@ class SplitDialog(QDialog):
     """Decoupe d'une pile de pages (plusieurs documents numerises d'un coup) en documents separes."""
 
     def __init__(self, parent, db, path):
-        super().__init__(parent); self.path = path; self.setWindowTitle(f"Découper un lot - {Path(path).name}"); self.resize(900, 760)
+        super().__init__(parent); self.path = path; self.setWindowTitle(f"Découper un lot - {Path(path).name}"); fit_screen(self, 900, 760)
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.doc = fitz.open(core.working_copy(path)); self.rows = core.propose_splits(self.doc, db.templates())
@@ -2738,14 +2749,14 @@ class EmailDialog(QDialog):
     """Enregistrer un e-mail sans connecter la boite : fichier .eml / .msg, ou texte copie-colle."""
 
     def __init__(self, parent, with_att=True):
-        super().__init__(parent); self.setWindowTitle("Enregistrer un e-mail"); self.resize(760, 760); self.files = []
+        super().__init__(parent); self.setWindowTitle("Enregistrer un e-mail"); fit_screen(self, 760, 760); self.files = []
         lay = QVBoxLayout(self)
         lay.addWidget(label("Aucune connexion à votre messagerie : vous donnez le message à Archiveo, qui en fait un PDF consultable (en-têtes, pièces jointes citées, texte), incorpore le fichier d'origine, et le range comme n'importe quel document (étiquette « E-mail »).", "muted"))
         lay.addWidget(label("Comment obtenir un fichier ? Gmail : ⋮ > Télécharger le message (.eml). Thunderbird : faites glisser le message sur le Bureau, ou Fichier > Enregistrer sous. Outlook : faites glisser le message sur le Bureau (.msg, demande « pip install extract-msg ») ou Imprimer > Microsoft Print to PDF puis importez le PDF. Autre webmail : copiez-collez ci-dessous.", "muted"))
         row = QHBoxLayout(); self.flist = QListWidget(); self.flist.setMaximumHeight(90); row.addWidget(self.flist, 1)
         col = QVBoxLayout(); b = QPushButton("Ajouter des fichiers .eml / .msg..."); b.clicked.connect(self.add_files); b2 = QPushButton("Vider la liste"); b2.setObjectName("secondary"); b2.clicked.connect(self.clear_files); col.addWidget(b); col.addWidget(b2); col.addStretch(); row.addLayout(col); lay.addLayout(row)
         lay.addWidget(label("… ou collez le message ici", "h2"))
-        f = QFormLayout(); self.p_from, self.p_to, self.p_date, self.p_subj = QLineEdit(), QLineEdit(), QLineEdit(datetime.datetime.now().strftime("%d/%m/%Y %H:%M")), QLineEdit()
+        f = make_form(); self.p_from, self.p_to, self.p_date, self.p_subj = QLineEdit(), QLineEdit(), QLineEdit(datetime.datetime.now().strftime("%d/%m/%Y %H:%M")), QLineEdit()
         f.addRow("De", self.p_from); f.addRow("À", self.p_to); f.addRow("Date", self.p_date); f.addRow("Objet", self.p_subj); lay.addLayout(f)
         self.p_body = QTextEdit(); self.p_body.setPlaceholderText("Corps du message (copiez-le depuis votre messagerie)"); lay.addWidget(self.p_body, 1)
         self.att_cb = QCheckBox("Importer aussi les pièces jointes PDF et images comme documents séparés"); self.att_cb.setChecked(with_att); lay.addWidget(self.att_cb)
@@ -2807,7 +2818,7 @@ class MainWindow(QMainWindow):
         except Exception: pass
         self.settings = QSettings(str(DIRS["config"] / "archiveo.ini"), QSettings.IniFormat)
         self.apply_core_settings()
-        self.setWindowTitle(f"{APP_NAME} {APP_VERSION}"); self.setWindowIcon(QIcon(resource_path("assets/icon.ico"))); self.resize(1380, 820)
+        self.setWindowTitle(f"{APP_NAME} {APP_VERSION}"); self.setWindowIcon(QIcon(resource_path("assets/icon.ico"))); fit_screen(self, 1380, 820)
         if not self.settings.value("user"):
             n, ok = QInputDialog.getText(self, "Bienvenue", "Votre prénom :")
             self.settings.setValue("user", n.strip() if ok and n.strip() else "vous")
@@ -2824,7 +2835,7 @@ class MainWindow(QMainWindow):
         self.apply_theme(self.settings.value("theme", "Turquoise")); self.goto(0)
         if core.fitz is None: QMessageBox.critical(self, APP_NAME, f"PyMuPDF n'a pas pu être chargé : l'import PDF est désactivé.\nVoir {LOG_FILE}")
         elif not core.OCR_READY and not core.ai_installed(): QTimer.singleShot(600, self.offer_ocr)
-        QTimer.singleShot(800, self.startup_data_checks); QTimer.singleShot(1500, self.post_update_notice); QTimer.singleShot(2500, self.auto_check_update); QTimer.singleShot(4500, self.auto_backup_check); QTimer.singleShot(7000, self.alerts_check); QTimer.singleShot(9500, self.retention_fix_prompt)
+        QTimer.singleShot(800, self.startup_data_checks); QTimer.singleShot(1500, self.post_update_notice); QTimer.singleShot(4200, self.offer_year_layout); QTimer.singleShot(2500, self.auto_check_update); QTimer.singleShot(4500, self.auto_backup_check); QTimer.singleShot(7000, self.alerts_check); QTimer.singleShot(9500, self.retention_fix_prompt)
         self.watch_seen = set(json.loads(str(self.settings.value("watch_seen", "[]")) or "[]"))
         self.watch_timer = QTimer(self); self.watch_timer.setInterval(30000); self.watch_timer.timeout.connect(self.watch_tick); self.watch_timer.start()
         log(f"Fenetre principale prete en {time.time() - self._t_start:.1f} s ({self.db.stats()['total']} document(s))")
@@ -2927,6 +2938,37 @@ class MainWindow(QMainWindow):
         log(f"Verification des mises a jour au demarrage : {url}")
         self.statusBar().showMessage("Recherche de mise à jour...", 4000)
         self.cw = CheckWorker(url); self.cw.done.connect(self.auto_checked); self.cw.start()
+
+    def offer_year_layout(self):
+        """Une seule fois : propose de ranger la bibliotheque existante par annee."""
+        if str(self.settings.value("year_layout_done", "false")).lower() == "true": return
+        try: n = self.db.misplaced_count()
+        except Exception: log_exception("Controle du rangement"); return
+        self.settings.setValue("year_layout_done", "true")
+        if n: self.reorganize_library(True, n)
+
+    def reorganize_library(self, auto=False, n=None):
+        try: n = self.db.misplaced_count() if n is None else n
+        except Exception as e: log_exception("Controle du rangement"); QMessageBox.warning(self, "Rangement", str(e)); return
+        if not n: QMessageBox.information(self, "Rangement par année", "Tous les documents sont déjà rangés par année."); return
+        if QMessageBox.question(self, "Ranger par année", f"{n} document(s) ne sont pas rangés par année (dossiers par mois ou par émetteur).\n\nArchiveo va les déplacer dans Bibliothèque / Rangement / Année, supprimer les dossiers devenus vides et conserver un journal pour annuler.\nUne copie de la base est faite avant.\n\nFermez les PDF ouverts dans un autre programme, puis continuez." + ("\n\n(Cette proposition n'apparaît qu'une fois ; la commande reste disponible dans Plus > Outils.)" if auto else "")) != QMessageBox.Yes: return
+        self.release_previews(); QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            def prog(v, msg): self.statusBar().showMessage(f"Rangement par année : {msg}", 2000); QApplication.processEvents()
+            r = self.db.reorganize_by_year(prog)
+        except Exception as e: QApplication.restoreOverrideCursor(); log_exception("Rangement par annee"); QMessageBox.warning(self, "Rangement par année", str(e)); return
+        QApplication.restoreOverrideCursor(); self.refresh()
+        QMessageBox.information(self, "Rangement par année", f"{r['moved']} document(s) déplacé(s), {r['already']} déjà bien rangé(s)" + (f", {r['missing']} introuvable(s)" if r["missing"] else "") + (f", {r['errors']} erreur(s) (voir le journal d'Archiveo)" if r["errors"] else "") + f".\n{r['empty_dirs']} dossier(s) vide(s) supprimé(s)." + (f"\n\nJournal (pour annuler) : {r['journal']}" if r["journal"] else ""))
+
+    def undo_reorganize_library(self):
+        jp = core.last_reorganization_journal()
+        if not jp: QMessageBox.information(self, "Annuler le rangement", "Aucun rangement par année à annuler."); return
+        if QMessageBox.question(self, "Annuler le rangement", f"Remettre les fichiers à leur emplacement d'avant le rangement du {datetime.datetime.fromtimestamp(jp.stat().st_mtime):%d/%m/%Y %H:%M} ?") != QMessageBox.Yes: return
+        self.release_previews(); QApplication.setOverrideCursor(Qt.WaitCursor)
+        try: r = self.db.undo_reorganization(jp)
+        except Exception as e: QApplication.restoreOverrideCursor(); log_exception("Annulation du rangement"); QMessageBox.warning(self, "Annuler le rangement", str(e)); return
+        QApplication.restoreOverrideCursor(); self.refresh()
+        QMessageBox.information(self, "Annuler le rangement", f"{r['restored']} document(s) remis à leur place" + (f", {r['missing']} introuvable(s)" if r["missing"] else "") + (f", {r['errors']} erreur(s)" if r["errors"] else "") + ".")
 
     def post_update_notice(self):
         """Apres une mise a jour (ou un retour arriere) : dit quelle version tourne maintenant, avec ses nouveautes ; signale une installation qui a echoue."""
@@ -3733,7 +3775,7 @@ class MainWindow(QMainWindow):
         self.org_rules.setEditTriggers(QAbstractItemView.NoEditTriggers); self.org_rules.setSelectionBehavior(QAbstractItemView.SelectRows); tl.addWidget(self.org_rules, 1)
         btns(tl, (("＋ Nouvelle règle", self.rule_new, False), ("Modifier", self.rule_edit, True), ("Activer / désactiver", self.rule_toggle, True), ("Supprimer", self.rule_del, True), ("Appliquer aux documents existants", self.rule_run, True))); self.org_tabs.addTab(t, "Règles d'import")
         t = QWidget(); tl = QVBoxLayout(t); tl.addWidget(label("Récupère les pièces jointes PDF d'une boîte mail (IMAP) et les envoie au classement. Les messages ne sont ni marqués lus ni supprimés. Le mot de passe n'est jamais enregistré : il est demandé à chaque récupération. Pour Gmail, Outlook.com, etc., créez un mot de passe d'application.", "muted"))
-        form = QFormLayout(); s = self.settings
+        form = make_form(); s = self.settings
         self.mail_server = QLineEdit(str(s.value("mail_server", ""))); self.mail_server.setPlaceholderText("imap.exemple.fr")
         self.mail_port = QSpinBox(); self.mail_port.setRange(1, 65535); self.mail_port.setValue(int(s.value("mail_port", 993)))
         self.mail_user = QLineEdit(str(s.value("mail_user", ""))); self.mail_folder = QLineEdit(str(s.value("mail_folder", "INBOX")))
@@ -4219,6 +4261,10 @@ class MainWindow(QMainWindow):
         v0.addWidget(label(f"Compilation du {fr_date(core.BUILD_DATE)}  ·  Python {sys.version.split()[0]}  ·  PyMuPDF {getattr(core.fitz, 'VersionBind', '?') if core.fitz else 'absent'}\nDonnées : {core.data_root()}", "muted"))
         rv = QHBoxLayout(); bv = QPushButton("Historique des versions"); bv.setObjectName("secondary"); bv.clicked.connect(self.show_changelog); bc = QPushButton("Copier le numéro de version"); bc.setObjectName("secondary")
         bc.clicked.connect(lambda: (QApplication.clipboard().setText(f"{APP_NAME} {APP_VERSION} ({core.BUILD_DATE})"), self.statusBar().showMessage("Numéro de version copié.", 3000))); bf = QPushButton("🧪 Contrôle de fiabilité de la lecture"); bf.setObjectName("secondary"); bf.clicked.connect(self.reliability_check); rv.addWidget(bv); rv.addWidget(bc); rv.addWidget(bf); rv.addStretch(); v0.addLayout(rv); l.addWidget(c0)
+        c5 = card(); v5 = QVBoxLayout(c5); v5.addWidget(label("Rangement des fichiers : par année", "h2"))
+        v5.addWidget(label("Les documents sont rangés dans Bibliothèque / Rangement / Année (« Sans date » si la date est inconnue) : plus de dossiers par mois ni par émetteur. Cette commande range d'un seul coup tous les documents déjà classés, supprime les dossiers devenus vides et crée un journal permettant d'annuler.", "muted"))
+        r5 = QHBoxLayout(); b5 = QPushButton("📅 Ranger toute la bibliothèque par année"); b5.clicked.connect(lambda: self.reorganize_library(False)); b5u = QPushButton("↩ Annuler le dernier rangement"); b5u.setObjectName("secondary"); b5u.clicked.connect(self.undo_reorganize_library)
+        r5.addWidget(b5); r5.addWidget(b5u); r5.addStretch(); v5.addLayout(r5); l.addWidget(c5)
         c1 = card(); v = QVBoxLayout(c1); v.addWidget(label("Dossier surveillé", "h2"))
         v.addWidget(label("Déposez (ou faites enregistrer par votre scanner) des PDF dans ce dossier : Archiveo les importe et les classe tout seul, un fichier à la fois, toutes les 30 secondes quand aucune fenêtre n'est ouverte. Les fichiers ne sont ni déplacés ni supprimés.", "muted"))
         row = QHBoxLayout(); self.watch_dir = QLineEdit(str(self.settings.value("watch_dir", ""))); self.watch_dir.setPlaceholderText("Dossier à surveiller..."); row.addWidget(self.watch_dir, 1)
@@ -4276,13 +4322,13 @@ class MainWindow(QMainWindow):
         rep_txt = f"Corpus {d}\n{ok} conforme(s), {ko} différent(s), {new} nouveau(x)\n\n" + "\n".join(lines)
         try: (Path(d) / "rapport.txt").write_text(rep_txt, encoding="utf-8")
         except Exception: pass
-        dd = QDialog(self); dd.setWindowTitle("Résultat des tests sur mes documents"); dd.resize(860, 620); lay = QVBoxLayout(dd); t = QTextEdit(); t.setReadOnly(True); t.setPlainText(rep_txt); lay.addWidget(t, 1)
+        dd = QDialog(self); dd.setWindowTitle("Résultat des tests sur mes documents"); fit_screen(dd, 860, 620); lay = QVBoxLayout(dd); t = QTextEdit(); t.setReadOnly(True); t.setPlainText(rep_txt); lay.addWidget(t, 1)
         row = QHBoxLayout(); row.addStretch()
         b = QPushButton("Adopter ces résultats comme nouvelle référence"); b.setObjectName("secondary"); b.clicked.connect(lambda: (core.run_corpus(d, self.db.templates(), update=True), QMessageBox.information(dd, "Corpus", "Référence mise à jour (attendu.json)."), dd.accept()))
         c_ = QPushButton("Fermer"); c_.clicked.connect(dd.accept); row.addWidget(b); row.addWidget(c_); lay.addLayout(row); dd.exec()
 
     def show_changelog(self):
-        d = QDialog(self); d.setWindowTitle(f"Historique des versions - {APP_NAME} {APP_VERSION}"); d.resize(760, 640); lay = QVBoxLayout(d)
+        d = QDialog(self); d.setWindowTitle(f"Historique des versions - {APP_NAME} {APP_VERSION}"); fit_screen(d, 760, 640); lay = QVBoxLayout(d)
         t = QTextEdit(); t.setReadOnly(True)
         try: t.setPlainText(Path(resource_path("assets/CHANGELOG.md")).read_text(encoding="utf-8"))
         except Exception: t.setPlainText("Historique indisponible.")
@@ -4429,9 +4475,12 @@ class MainWindow(QMainWindow):
         changes = self.db.redetect_dates(ids, only_suspect=only_suspect)
         if not changes: QMessageBox.information(self, "Dates", "Aucune date à corriger" + (" : aucun document n'a une date proche de son import." if only_suspect else ".")); return 0
         lines = "\n".join(f"• {str(t or '')[:45]} : {fr_date(o) if o else '(vide)'} → {fr_date(n) if _ISO.fullmatch(n) else n}" for _, t, o, n in changes[:10]) + (f"\n• ... et {len(changes) - 10} autre(s)" if len(changes) > 10 else "")
-        if QMessageBox.question(self, "Relire les dates", f"{len(changes)} {intro} :\n\n{lines}\n\nAppliquer ? Les durées de conservation sont recalculées ; les fichiers ne sont pas déplacés (utilisez « Classer / déplacer... » si besoin).") != QMessageBox.Yes: return 0
-        n = len(self.db.redetect_dates(ids, only_suspect=only_suspect, apply=True))
-        QMessageBox.information(self, "Dates", f"{n} date(s) corrigée(s)."); self.refresh()
+        if QMessageBox.question(self, "Relire les dates", f"{len(changes)} {intro} :\n\n{lines}\n\nAppliquer ? Les durées de conservation sont recalculées et les fichiers sont rangés dans le dossier de la bonne année.") != QMessageBox.Yes: return 0
+        done = self.db.redetect_dates(ids, only_suspect=only_suspect, apply=True); n = len(done)
+        self.release_previews()
+        try: mv = self.db.relocate_documents([x[0] for x in done])["moved"]
+        except Exception: log_exception("Rangement apres correction de date"); mv = 0
+        QMessageBox.information(self, "Dates", f"{n} date(s) corrigée(s)" + (f", {mv} fichier(s) rangé(s) dans le bon dossier d'année." if mv else ".")); self.refresh()
         return n
 
     def correct_date(self):
@@ -4441,6 +4490,8 @@ class MainWindow(QMainWindow):
         dlg = DateFixDialog(self, self.db, d)
         if dlg.exec() != QDialog.Accepted or not dlg.result_iso: return
         similar = self.db.correct_doc_date(d["id"], dlg.result_iso)
+        try: self.db.relocate_documents([d["id"]])
+        except Exception: log_exception("Rangement apres correction de date")
         if dlg.picked and d["template_id"] and QMessageBox.question(self, "Zone « date » du style", "Mémoriser l'emplacement sélectionné comme zone « date » du style de ce document ?") == QMessageBox.Yes:
             self.db.set_zone(d["template_id"], "date", dlg.picked[0], dlg.picked[1], "Date")
         self.refresh()
@@ -4684,7 +4735,7 @@ class MainWindow(QMainWindow):
     def pending_values(self, a):
         return {"title": a.get("title") or Path(a["original_name"]).stem, "category": a.get("category") or "Divers", "doc_type": a.get("doc_type") or "Document", "issuer": a.get("issuer") or "",
                 "number": a.get("number") or "", "amount": a.get("amount") or "", "date": a.get("date") or "", "year": a.get("year") or "", "month": a.get("month") or "",
-                "fields": a.get("fields") or {}, "rule_id": a.get("rule_id") or "", "layout": a.get("layout") or "cat/annee/mois"}
+                "fields": a.get("fields") or {}, "rule_id": a.get("rule_id") or "", "layout": core.DEFAULT_LAYOUT}
 
     def resume_pending(self):
         rows = self.db.conn.execute("SELECT * FROM documents WHERE status='en attente'").fetchall()

@@ -1,11 +1,24 @@
-# Archiveo 13.3
+# Archiveo 13.5
 
 GED personnelle locale : **atelier de retouche des vieux scans**, **OCR par IA** (RapidOCR) + Tesseract, aperçu permanent, **sauvegarde / restauration**, reconnaissance de styles exigeante (90 %), durées de conservation légales, mises à jour intégrées, installateur Windows.
 
 ## Obtenir le logiciel
-**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.3.exe`.
+**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.5.exe`.
 **B. Dossier portable** : `build_exe.bat` -> `Archiveo_Application\Archiveo.exe`.
 Prérequis : Python 3.12 ou 3.13 (« Add python.exe to PATH ») et Internet (dépendances, modèles OCR). Taille finale : environ 350 à 450 Mo (IA + OpenCV + Qt).
+
+## Version 13.5 (26/12/2026) : classement par année uniquement
+- **Un seul rangement** : Bibliothèque / **Rangement / Année** (« Sans date » si la date est inconnue). Fini les dossiers par mois et par émetteur ; le choix « Organisation » disparaît de la fenêtre de rangement et de la création de style.
+- **Documents existants** : au premier lancement, Archiveo propose de ranger toute la bibliothèque par année (une seule fois ; la commande reste dans Plus > Outils > « 📅 Ranger toute la bibliothèque par année »). Il déplace les fichiers **et leurs originaux conservés**, met la base à jour, supprime les dossiers devenus vides (mois, émetteurs comme « BUREAU 2000 ») et gère les noms identiques en ajoutant (1), (2)...
+- **Sécurité** : copie de la base avant, journal CSV (`Data\Journaux\rangement_par_annee_*.csv`), bouton **↩ Annuler le dernier rangement**. Les documents « en attente » ou « à vérifier » ne sont pas touchés.
+- **Date corrigée = fichier déplacé** : après « Corriger la date » ou « Relire les dates », le fichier rejoint le dossier de la bonne année.
+- Tests : 51.
+
+## Version 13.4 (26/12/2026) : plus aucun champ coupé
+- **Cause** : fenêtres de 1 300 à 1 440 px de large créées sans tenir compte de l'écran. Avec la mise à l'échelle Windows (125 à 150 %, par exemple 1920 x 1080 vu comme 1280 x 720) ou sur un portable 1366 x 768, les formulaires étaient comprimés : « Valeur finale » n'affichait que « 25,96 » tronqué, et des boutons sortaient de l'écran.
+- **Correction** : toutes les fenêtres (21) sont bornées à la zone disponible de l'écran (taille et taille minimale) ; tous les formulaires (11) passent en mode « ligne repliée » : si un champ ne tient pas à côté de son libellé, il se place dessous, sur toute la largeur.
+- **Fenêtre « Où ranger ce document ? »** : colonne des champs élargie (4/7 au lieu de 5/6), largeur minimale du formulaire, champ de saisie jamais inférieur à 130 px, listes « Autres propositions » compactes (info-bulle) et boutons raccourcis en « 🎯 Sur le PDF » (info-bulle complète).
+- Tests : 47. Limite : rendu non vérifié visuellement (PySide6 réel indisponible ici).
 
 ## Version 13.3 (25/12/2026) : installation de la mise à jour fiabilisée
 - **Fermeture** : si Archiveo ne se terminait pas (fil d'arrière-plan), le script d'installation attendait en vain puis abandonnait. Archiveo ferme maintenant la base proprement, puis force sa sortie après 4 s ; le script attend le **processus exact** (par son numéro, sans confusion avec d'autres) et l'arrête de force après 15 s.

@@ -1,5 +1,9 @@
 # Journal des versions
 Numérotation : la version précédemment nommée 2.6.0 est désormais la 8.7 ; les versions suivantes continuent à partir de 8.7.
+## 13.5 (26/12/2026)
+- Classement par année uniquement (Rangement / Année) ; migration de la bibliothèque existante avec journal et annulation ; dossiers vides supprimés ; un fichier suit la correction de sa date.
+## 13.4 (26/12/2026)
+- Interface : fenêtres bornées à l'écran disponible, formulaires à lignes repliées, champ « Valeur finale » toujours lisible, boutons « Sur le PDF » compacts.
 ## 13.3 (25/12/2026)
 - Installation de la mise à jour fiabilisée : fermeture forcée si besoin, attente par PID, nouvelles tentatives sur fichiers verrouillés, restauration en cas d'échec, contrôles préalables, journal détaillé, échec signalé au redémarrage, bouton Page des versions.
 ## 13.2 (25/12/2026)

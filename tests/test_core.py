@@ -7,6 +7,7 @@ import sys
 import json
 import types
 import hashlib
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -581,6 +582,73 @@ class TestDoublons(unittest.TestCase):
     def test_empreinte_du_contenu(self):
         self.assertEqual(K.text_fingerprint(self.base), K.text_fingerprint(self.base.upper().replace(" ", "\n")))     # insensible a la casse, aux espaces et aux accents
         self.assertEqual(K.text_fingerprint("trop court"), "")
+
+
+class TestRangementParAnnee(unittest.TestCase):
+    """13.5 : classement par date uniquement (Rangement / Annee) et migration de la bibliotheque existante."""
+
+    def setUp(self):
+        for f in K.DIRS["base"].glob("archiveo.db*"):
+            f.unlink()
+        shutil.rmtree(K.DIRS["lib"], ignore_errors=True); shutil.rmtree(K.DIRS["orig"], ignore_errors=True)
+        self.db = K.Database()
+
+    def _doc(self, rel, category, year, month="", issuer="EDF", with_orig=True, status="classé"):
+        p = K.DIRS["lib"] / rel
+        p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b"%PDF-1.4 " + rel.encode())
+        orig = ""
+        if with_orig:
+            o = K.orig_dest(p); o.parent.mkdir(parents=True, exist_ok=True); o.write_bytes(b"orig"); orig = str(o)
+        self.db.conn.execute("INSERT INTO documents(title,issuer,category,year,month,stored_path,original_path,status,sha256,imported_at) VALUES (?,?,?,?,?,?,?,?,?,'2026-12-01')",
+                             (p.stem, issuer, category, year, month, str(p), orig, status, rel))
+        self.db.conn.commit()
+        return p
+
+    def test_destination_par_annee(self):
+        d = K.build_destination("Factures", "2025", "03", "a.pdf", "EDF", "cat/emetteur/annee/mois")      # ancien paramètre ignoré
+        self.assertEqual(d.parent, K.DIRS["lib"] / "Factures" / "2025")
+        self.assertEqual(K.build_destination("Factures", "", "", "b.pdf").parent.name, "Sans date")
+        self.assertEqual(list(K.LAYOUTS), ["cat/annee"])
+
+    def test_migration_et_annulation(self):
+        a = self._doc("Factures/2025/03 - Mars/facture1.pdf", "Factures", "2025", "03")
+        b = self._doc("Factures/EDF/2024/facture2.pdf", "Factures", "2024")
+        c_ = self._doc("Factures/BUREAU 2000/facture3.pdf", "Factures", "")                  # sans date
+        ok = self._doc("Factures/2023/facture4.pdf", "Factures", "2023")                       # deja bien range
+        att = self._doc("_En attente/Sans date/x.pdf", "_En attente", "", status="en attente")   # non classe : intact
+        n = self.db.misplaced_count(); self.assertEqual(n, 3)
+        r = self.db.reorganize_by_year()
+        self.assertEqual((r["moved"], r["already"], r["errors"]), (3, 1, 0))
+        rows = {x["title"]: x for x in self.db.conn.execute("SELECT * FROM documents")}
+        self.assertEqual(Path(rows["facture1"]["stored_path"]), K.DIRS["lib"] / "Factures" / "2025" / "facture1.pdf")
+        self.assertEqual(Path(rows["facture2"]["stored_path"]).parent.name, "2024")
+        self.assertEqual(Path(rows["facture3"]["stored_path"]).parent.name, "Sans date")
+        self.assertTrue(Path(rows["facture1"]["original_path"]).exists())                        # l'original suit
+        self.assertEqual(Path(rows["facture1"]["original_path"]), K.orig_dest(rows["facture1"]["stored_path"]))
+        self.assertTrue(att.exists())
+        self.assertFalse((K.DIRS["lib"] / "Factures" / "EDF").exists())                         # dossiers emetteur et mois vides supprimes
+        self.assertFalse((K.DIRS["lib"] / "Factures" / "2025" / "03 - Mars").exists())
+        self.assertFalse((K.DIRS["lib"] / "Factures" / "BUREAU 2000").exists())
+        self.assertEqual(self.db.misplaced_count(), 0)
+        self.assertEqual(self.db.reorganize_by_year()["moved"], 0)                              # 2e passage : rien a faire
+        self.assertTrue(Path(r["journal"]).exists())
+        u = self.db.undo_reorganization(r["journal"])                                           # retour a l'etat initial
+        self.assertEqual((u["restored"], u["errors"]), (3, 0))
+        self.assertTrue(a.exists() and b.exists() and c_.exists() and ok.exists())
+
+    def test_collision_de_noms(self):
+        self._doc("Factures/2025/03 - Mars/f.pdf", "Factures", "2025", "03")
+        self._doc("Factures/2025/04 - Avril/f.pdf", "Factures", "2025", "04")
+        r = self.db.reorganize_by_year()
+        names = sorted(p.name for p in (K.DIRS["lib"] / "Factures" / "2025").iterdir())
+        self.assertEqual(len(names), 2)
+        self.assertEqual(r["moved"], 2)
+
+    def test_changement_de_date_deplace_le_fichier(self):
+        p = self._doc("Factures/2025/facture.pdf", "Factures", "2025")
+        self.db.conn.execute("UPDATE documents SET year='2021' WHERE stored_path=?", (str(p),)); self.db.conn.commit()
+        self.assertEqual(self.db.relocate_documents()["moved"], 1)
+        self.assertTrue((K.DIRS["lib"] / "Factures" / "2021" / "facture.pdf").exists())
 
 
 if __name__ == "__main__":
