@@ -1,5 +1,7 @@
 # Journal des versions
 Numérotation : la version précédemment nommée 2.6.0 est désormais la 8.7 ; les versions suivantes continuent à partir de 8.7.
+## 13.10 (26/12/2026)
+- Destinataires : fenêtre de gestion (graphies, suggestions de regroupement, fusion / renommage avec déplacement des fiches de paie, mémorisation des alias pour les prochains imports).
 ## 13.9 (26/12/2026)
 - Mises à jour : Archiveo choisit la plus haute version publiée (liste des releases GitHub) au lieu de suivre le drapeau « Latest » ; « Latest » est forcé et revérifié à chaque publication directe ; le diagnostic signale un drapeau « Latest » périmé.
 ## 13.8 (26/12/2026)

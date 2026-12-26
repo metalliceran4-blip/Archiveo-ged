@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Archiveo 13.9 - moteur : chemins, journal, base, OCR + vieux scans, reconnaissance de styles renforcee, conservation legale, mises a jour."""
+"""Archiveo 13.10 - moteur : chemins, journal, base, OCR + vieux scans, reconnaissance de styles renforcee, conservation legale, mises a jour."""
 import re, os, io, sys, json, hashlib, sqlite3, shutil, platform, traceback, zipfile, subprocess, difflib, unicodedata, uuid, time
 import urllib.request, urllib.parse, statistics, functools
 from datetime import datetime, date, timedelta
 from pathlib import Path
 
 APP_NAME = "Archiveo"
-APP_VERSION = "13.9"
+APP_VERSION = "13.10"
 BUILD_DATE = "2026-12-13"
 OCR_LANG = "fra"
 KNOWN_THRESHOLD = 0.90     # >= : style reconnu automatiquement
@@ -1336,9 +1336,12 @@ def person_key(name):
     return " ".join(sorted(t for t in re.findall(r"[a-z]+", fold(name)) if t not in _CIVILITES))
 
 
-def recipient_dir_name(parent, client):
-    """Nom du dossier du destinataire : reutilise un dossier existant du meme nom (« DUPONT Claire » = « Claire Dupont » = « Mme Claire DUPONT »)."""
+def recipient_dir_name(parent, client, prefer=None):
+    """Nom du dossier du destinataire : reutilise un dossier existant du meme nom (« DUPONT Claire » = « Claire Dupont » = « Mme Claire DUPONT »).
+    prefer {cle: nom} impose l'orthographe choisie par l'utilisateur (fusion de destinataires)."""
     key = person_key(client)
+    if key and prefer and key in prefer:
+        return safe_name(prefer[key], 40)
     if key and Path(parent).exists():
         try:
             for d in sorted(Path(parent).iterdir()):
@@ -1349,12 +1352,12 @@ def recipient_dir_name(parent, client):
     return safe_name(_civ_strip(client or "") or "Sans destinataire", 40)
 
 
-def year_dir(category, year, doc_type="", client=""):
+def year_dir(category, year, doc_type="", client="", prefer=None):
     """Dossier de classement : Bibliotheque / Rangement / Annee ; fiches de paie : Bibliotheque / Rangement / Destinataire / Annee (« Sans date » si l'annee est inconnue)."""
     y = str(year or "").strip()
     base = DIRS["lib"] / safe_name(category or "Divers")
     if is_payslip(doc_type):
-        base = base / recipient_dir_name(base, client)
+        base = base / recipient_dir_name(base, client, prefer)
     return base / (y if re.fullmatch(r"\d{4}", y) else "Sans date")
 
 
@@ -1577,6 +1580,12 @@ class Database:
         return self.conn.execute("SELECT 1 FROM documents WHERE sha256=?", (sha,)).fetchone() is not None
 
     def insert_document(self, a, v, status):
+        try:
+            cl_ = (v.get("fields") or {}).get("client")
+            if cl_:
+                v["fields"]["client"] = self.canonical_client(cl_)
+        except Exception:
+            log_exception("Graphie du destinataire")
         fname = safe_name(f"{v['date'] or v['year'] or 'sans-date'} {v['doc_type']} {v['issuer']} {v['number']}", 110) + ".pdf"
         if status == "classé":
             dest = build_destination(v["category"], v["year"], v["month"], fname, v["issuer"], v.get("layout") or DEFAULT_LAYOUT, v["doc_type"], (v.get("fields") or {}).get("client", ""))
@@ -2866,6 +2875,7 @@ def watch_candidates(folder, seen, min_age=6):
 # ================================================================== 9.5 : ETIQUETTES, CHAMPS, VUES, REGLES, SUJETS, VERSIONS, HISTORIQUE, COURRIEL
 def ensure_extras(conn):
     c = conn
+    c.execute("CREATE TABLE IF NOT EXISTS client_aliases (alias_key TEXT PRIMARY KEY, canonical TEXT NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS tags (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, color TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS doc_tags (doc_id INTEGER, tag_id INTEGER, PRIMARY KEY(doc_id, tag_id))")
     c.execute("CREATE TABLE IF NOT EXISTS field_defs (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, ftype TEXT DEFAULT 'texte')")
@@ -6526,7 +6536,7 @@ def _remove_empty_dirs(root, min_depth=1):
 
 
 @_ext
-def relocate_documents(self, ids=None, progress=None, journal=None):
+def relocate_documents(self, ids=None, progress=None, journal=None, prefer=None):
     """Range les documents classes dans Rangement / Annee : deplace le fichier (et son original conserve), met la base a jour. ids=None : toute la bibliotheque.
     Retourne {'moved','already','missing','errors','empty_dirs'} ; journal (liste) recoit une ligne par document deplace pour pouvoir annuler."""
     q = "SELECT id, category, year, doc_type, issuer, text, fields_json, stored_path, original_path, ocr_path FROM documents WHERE status='classé'"
@@ -6557,7 +6567,7 @@ def relocate_documents(self, ids=None, progress=None, journal=None):
                     fj["client"] = client
                     self.conn.execute("UPDATE documents SET fields_json=? WHERE id=?", (json.dumps(fj, ensure_ascii=False), r["id"]))
                     out["clients_lus"] += 1
-            target = year_dir(r["category"], r["year"], r["doc_type"], client)
+            target = year_dir(r["category"], r["year"], r["doc_type"], client, prefer)
             if os.path.normcase(str(src.parent.resolve())) == os.path.normcase(str(target.resolve())):
                 out["already"] += 1; continue
             dest = safe_move(src, target / src.name)
@@ -6654,3 +6664,119 @@ def misplaced_count(self):
         if r["stored_path"] and p.exists() and os.path.normcase(str(p.parent)) != os.path.normcase(str(year_dir(r["category"], r["year"], r["doc_type"], _doc_client(r)))):
             n += 1
     return n
+
+
+# ================================================================== 13.10 : DESTINATAIRES (fusion des orthographes differentes)
+def _edit1(a, b):
+    """Vrai si a et b different d'au plus une lettre (substitution, ajout ou oubli)."""
+    if a == b:
+        return True
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) <= 1
+    a, b = (a, b) if len(a) < len(b) else (b, a)
+    return any(a == b[:i] + b[i + 1:] for i in range(len(b)))
+
+
+def _similar_person(ka, kb):
+    """Deux cles de personne (voir person_key) designent probablement la meme personne : memes mots, a une faute de frappe / de lecture pres (mots de 5 lettres ou plus).
+    « Paul DUPONT » et « Pauline DUPONT » restent distincts."""
+    if ka == kb:
+        return True
+    ta, tb = ka.split(), kb.split()
+    if not ta or len(ta) != len(tb):
+        return False
+    libres = list(tb)
+    for x in ta:
+        hit = next((y for y in libres if x == y or (len(x) >= 5 and len(y) >= 5 and _edit1(x, y))), None)
+        if hit is None:
+            return False
+        libres.remove(hit)
+    return True
+
+
+@_ext
+def client_stats(self):
+    """Destinataires / clients saisis : [{'value','key','docs','payslips','ids'}] (ordre alphabetique de la cle, les variantes voisines se suivent)."""
+    st = {}
+    for r in self.conn.execute("SELECT id, doc_type, fields_json FROM documents"):
+        v = _doc_client(r)
+        if not v:
+            continue
+        d = st.setdefault(v, {"value": v, "key": person_key(v), "docs": 0, "payslips": 0, "ids": []})
+        d["docs"] += 1; d["payslips"] += 1 if is_payslip(r["doc_type"]) else 0; d["ids"].append(r["id"])
+    return sorted(st.values(), key=lambda d: (d["key"], d["value"]))
+
+
+@_ext
+def client_suggestions(self):
+    """Groupes de graphies proches d'un meme destinataire : [{'names': [(valeur, nb documents)...], 'canonical': valeur la plus frequente}] (au moins deux graphies)."""
+    stats = self.client_stats()
+    parent = list(range(len(stats)))
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+    for i in range(len(stats)):
+        for j in range(i + 1, len(stats)):
+            if _similar_person(stats[i]["key"], stats[j]["key"]):
+                parent[find(i)] = find(j)
+    groups = {}
+    for i, s in enumerate(stats):
+        groups.setdefault(find(i), []).append(s)
+    out = []
+    for g in groups.values():
+        if len(g) > 1:
+            g = sorted(g, key=lambda s: (-s["docs"], s["value"]))
+            out.append({"names": [(s["value"], s["docs"]) for s in g], "canonical": g[0]["value"]})
+    return sorted(out, key=lambda x: x["canonical"].lower())
+
+
+@_ext
+def canonical_client(self, name):
+    """Graphie retenue pour un destinataire : alias memorises (fusions passees), sinon graphie deja connue ayant la meme cle (casse, ordre, civilite)."""
+    name = (name or "").strip()
+    key = person_key(name)
+    if not key:
+        return name
+    r = self.conn.execute("SELECT canonical FROM client_aliases WHERE alias_key=?", (key,)).fetchone()
+    if r:
+        return r[0]
+    best = [s for s in self.client_stats() if s["key"] == key]
+    if best:
+        return max(best, key=lambda s: (s["docs"], s["value"] == name))["value"]
+    return name
+
+
+@_ext
+def rename_client(self, olds, new, remember=True, progress=None):
+    """Fusionne / renomme des destinataires : tous les documents dont le destinataire est dans olds recoivent le nom new ; les fiches de paie rejoignent le dossier de ce nom.
+    remember : les anciennes graphies sont memorisees (les prochains documents recevront directement le bon nom). Retourne {'docs','moved','errors'}."""
+    new = clean(new)
+    if not new:
+        raise ValueError("Le nom du destinataire est vide.")
+    keys = {person_key(o) for o in olds} | {person_key(new)}
+    ids = []
+    for s in self.client_stats():
+        if s["key"] in keys or s["value"] in set(olds):
+            ids += s["ids"]
+    self.snapshot("destinataires")
+    for i in ids:
+        r = self.conn.execute("SELECT fields_json FROM documents WHERE id=?", (i,)).fetchone()
+        try:
+            fj = json.loads(r[0] or "{}")
+        except ValueError:
+            fj = {}
+        fj["client"] = new
+        self.conn.execute("UPDATE documents SET fields_json=? WHERE id=?", (json.dumps(fj, ensure_ascii=False), i))
+    if remember:
+        for o in set(olds) | {new}:
+            k = person_key(o)
+            if k:
+                self.conn.execute("INSERT OR REPLACE INTO client_aliases(alias_key, canonical) VALUES (?,?)", (k, new))
+    self.conn.commit()
+    rel = self.relocate_documents(ids, progress, prefer={person_key(new): new})
+    self.log_action("destinataire", None, f"{len(ids)} document(s) : {', '.join(sorted(set(olds)))} -> {new}")
+    log(f"Destinataires fusionnes : {sorted(set(olds))} -> {new} ({len(ids)} document(s), {rel['moved']} fichier(s) deplace(s))")
+    return {"docs": len(ids), "moved": rel["moved"], "errors": rel["errors"]}

@@ -1,11 +1,18 @@
-# Archiveo 13.9
+# Archiveo 13.10
 
 GED personnelle locale : **atelier de retouche des vieux scans**, **OCR par IA** (RapidOCR) + Tesseract, aperçu permanent, **sauvegarde / restauration**, reconnaissance de styles exigeante (90 %), durées de conservation légales, mises à jour intégrées, installateur Windows.
 
 ## Obtenir le logiciel
-**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.9.exe`.
+**A. Installateur (recommandé)** : `creer_installateur.bat` -> `installateur\Archiveo_Setup_13.10.exe`.
 **B. Dossier portable** : `build_exe.bat` -> `Archiveo_Application\Archiveo.exe`.
 Prérequis : Python 3.12 ou 3.13 (« Add python.exe to PATH ») et Internet (dépendances, modèles OCR). Taille finale : environ 350 à 450 Mo (IA + OpenCV + Qt).
+
+## Version 13.10 (26/12/2026) : fusion des destinataires écrits différemment
+- **Plus > Outils > « 👥 Gérer les destinataires... »** : liste toutes les graphies (avec le nombre de documents et de fiches de paie) et propose des **regroupements** : mêmes mots à une faute de lecture près (« Clair DUPONT » = « Claire DUPONT »), ordre prénom / nom inversé, casse ou civilité différentes. « Paul DUPONT » et « Pauline DUPONT » ne sont jamais regroupés automatiquement.
+- **Fusionner la sélection** (ou « Appliquer les suggestions », groupe par groupe, avec votre confirmation) : vous choisissez ou tapez le nom final ; tous les documents le reçoivent, les fiches de paie rejoignent le dossier de ce nom (l'orthographe choisie est celle du dossier), les anciens dossiers vides sont supprimés. Copie de la base avant.
+- **Mémoire** : les anciennes graphies sont enregistrées ; à l'import suivant, « Clair DUPONT » devient automatiquement « Claire DUPONT ». Une graphie déjà connue (même nom, autre casse / ordre) est reprise sans demander.
+- Un destinataire corrigé sur un seul document (menu « Corriger le client ») déplace aussi le fichier.
+- Tests : 58.
 
 ## Version 13.9 (26/12/2026) : toujours la bonne version en ligne
 - **Cause trouvée** : l'adresse `releases/latest/download/update.json` suit le drapeau « Latest » de GitHub, qui était resté sur la release **13.2** alors que des versions plus récentes existaient (ou n'avaient jamais été publiées).

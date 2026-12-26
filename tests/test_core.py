@@ -724,6 +724,39 @@ class TestPaieParDestinataire(unittest.TestCase):
         self.assertEqual(u["errors"], 0)
         self.assertTrue(a.exists() and b.exists() and c_.exists() and d.exists() and e.exists())
 
+    def test_fusion_des_graphies_d_un_destinataire(self):
+        a = self._doc("Fiches de paie/Clair DUPONT/2025/p1.pdf", "Fiche de paie", "Clair DUPONT", "2025")                # faute de lecture
+        b = self._doc("Fiches de paie/DUPONT Claire/2024/p2.pdf", "Fiche de paie", "DUPONT Claire", "2024")              # ordre inverse
+        c_ = self._doc("Fiches de paie/Claire DUPONT/2025/p3.pdf", "Fiche de paie", "Claire DUPONT", "2025")
+        d = self._doc("Fiches de paie/Claire DUPONT/2023/p4.pdf", "Fiche de paie", "Claire DUPONT", "2023")
+        e = self._doc("Fiches de paie/Paul DUPONT/2025/p5.pdf", "Fiche de paie", "Paul DUPONT", "2025")                 # autre personne
+        f = self._doc("Fiches de paie/Pauline DUPONT/2025/p6.pdf", "Fiche de paie", "Pauline DUPONT", "2025")           # autre personne
+        sug = self.db.client_suggestions()
+        self.assertEqual(len(sug), 1)                                                                                      # Paul / Pauline ne sont pas regroupes
+        self.assertEqual({n for n, _ in sug[0]["names"]}, {"Clair DUPONT", "DUPONT Claire", "Claire DUPONT"})
+        self.assertEqual(sug[0]["canonical"], "Claire DUPONT")                                                              # la graphie la plus frequente
+        self.assertTrue(K._similar_person("marie martin", "maria martin") and not K._similar_person("paul dupont", "pauline dupont"))
+        res = self.db.rename_client(["Clair DUPONT", "DUPONT Claire"], "Claire DUPONT")
+        self.assertEqual((res["docs"], res["errors"]), (4, 0))
+        rows = {x["title"]: x for x in self.db.conn.execute("SELECT * FROM documents")}
+        for titre, annee in (("p1", "2025"), ("p2", "2024"), ("p3", "2025"), ("p4", "2023")):
+            self.assertEqual(Path(rows[titre]["stored_path"]).parent, K.DIRS["lib"] / "Fiches de paie" / "Claire DUPONT" / annee)
+            self.assertEqual(json.loads(rows[titre]["fields_json"])["client"], "Claire DUPONT")
+        self.assertFalse((K.DIRS["lib"] / "Fiches de paie" / "Clair DUPONT").exists())                                      # anciens dossiers vides supprimes
+        self.assertFalse((K.DIRS["lib"] / "Fiches de paie" / "DUPONT Claire").exists())
+        self.assertEqual(Path(rows["p5"]["stored_path"]).parent.parent.name, "Paul DUPONT")
+        self.assertEqual(self.db.canonical_client("Clair DUPONT"), "Claire DUPONT")                                         # memorise pour les prochains documents
+        self.assertEqual(self.db.canonical_client("DUPONT claire"), "Claire DUPONT")
+        self.assertEqual(self.db.canonical_client("Paul Martin"), "Paul Martin")
+        for p in (a, b, c_, d, e, f):                                                                                       # aucun fichier perdu : tous retrouves a leur nouvel emplacement
+            self.assertEqual(sum(1 for x in K.DIRS["lib"].rglob(p.name) if x.is_file()), 1)
+
+    def test_graphie_imposee_par_l_utilisateur(self):
+        self._doc("Fiches de paie/DUPONT Claire/2025/p1.pdf", "Fiche de paie", "DUPONT Claire", "2025")
+        self.db.rename_client(["DUPONT Claire"], "Claire Dupont")                                                           # le dossier prend l'orthographe choisie
+        p = Path(self.db.conn.execute("SELECT stored_path FROM documents").fetchone()[0])
+        self.assertEqual(p.parent.parent.name, "Claire Dupont")
+
     def test_destinataire_lu_dans_le_texte(self):
         txt = "BULLETIN DE PAIE\nMois de mars 2025\nMadame Claire DUPONT\n12 rue des Lilas\n75010 PARIS\nNet à payer 2 100,00 €\n" * 2
         p = self._doc("Fiches de paie/2025/paie5.pdf", "Fiche de paie", "", "2025", text=txt)

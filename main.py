@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Archiveo 13.9 - interface : reconnaissance de style renforcee (90 %), vieux scans, conservation legale, mises a jour, OCR."""
+"""Archiveo 13.10 - interface : reconnaissance de style renforcee (90 %), vieux scans, conservation legale, mises a jour, OCR."""
 import sys, os, re, shutil, datetime, json, threading, subprocess, time
 from pathlib import Path
 import core
@@ -2330,6 +2330,71 @@ class SettingsDialog(QDialog):
         self.accept()
 
 
+class ClientsDialog(QDialog):
+    """Destinataires : regroupe les graphies differentes d'une meme personne (« Clair DUPONT », « DUPONT Claire », « Mme Claire Dupont »...)."""
+    def __init__(self, parent, db):
+        super().__init__(parent); self.db = db
+        self.setWindowTitle("Destinataires"); fit_screen(self, 900, 640, 680, 460)
+        lay = QVBoxLayout(self)
+        lay.addWidget(label("Destinataires", "h1"))
+        intro = label("Une même personne peut être écrite de plusieurs façons (faute de lecture, ordre prénom / nom, majuscules). Sélectionnez les graphies identiques puis « Fusionner la sélection » : tous les documents reçoivent le nom choisi, les fiches de paie rejoignent le dossier de ce nom, et les anciennes graphies sont mémorisées pour les prochains documents. Une copie de la base est faite avant.", "muted"); intro.setWordWrap(True); lay.addWidget(intro)
+        self.table = QTableWidget(0, 4); self.table.setHorizontalHeaderLabels(["Destinataire", "Documents", "Fiches de paie", "Regroupement suggéré"]); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers); self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setSelectionMode(QAbstractItemView.ExtendedSelection); lay.addWidget(self.table, 1)
+        self.info = label("", "muted"); self.info.setWordWrap(True); lay.addWidget(self.info)
+        r = QHBoxLayout()
+        b1 = QPushButton("🔗 Fusionner la sélection..."); b1.clicked.connect(self.merge_selected)
+        b2 = QPushButton("✨ Appliquer les suggestions..."); b2.setObjectName("secondary"); b2.clicked.connect(self.apply_suggestions)
+        b3 = QPushButton("⟳ Actualiser"); b3.setObjectName("secondary"); b3.clicked.connect(self.refresh_table)
+        b4 = QPushButton("Fermer"); b4.setObjectName("secondary"); b4.clicked.connect(self.accept)
+        for b in (b1, b2, b3): r.addWidget(b)
+        r.addStretch(); r.addWidget(b4); lay.addLayout(r)
+        self.refresh_table()
+
+    def refresh_table(self):
+        stats = self.db.client_stats(); sugg = self.db.client_suggestions(); grp = {}
+        for gi, g in enumerate(sugg, 1):
+            for name, _ in g["names"]: grp[name] = f"#{gi} → {g['canonical']}"
+        self.table.setRowCount(0)
+        for s in stats:
+            i = self.table.rowCount(); self.table.insertRow(i)
+            for j, v in enumerate([s["value"], s["docs"], s["payslips"], grp.get(s["value"], "")]): self.table.setItem(i, j, QTableWidgetItem(str(v)))
+        self.info.setText(f"{len(stats)} graphie(s) de destinataire ; {len(sugg)} regroupement(s) suggéré(s) (même nom à une faute de lecture près, ou ordre prénom / nom différent)." if stats else "Aucun destinataire enregistré pour l'instant.")
+
+    def selected_names(self):
+        rows = sorted({ix.row() for ix in self.table.selectedIndexes()})
+        return [self.table.item(i, 0).text() for i in rows if self.table.item(i, 0)]
+
+    def merge(self, names, title="Fusionner"):
+        counts = {s["value"]: s["docs"] for s in self.db.client_stats()}
+        ordered = sorted(set(names), key=lambda n: (-counts.get(n, 0), n))
+        new, ok = QInputDialog.getItem(self, title, "Nom final (modifiable) :", ordered, 0, True)
+        new = (new or "").strip()
+        if not ok or not new: return None
+        n = sum(counts.get(x, 0) for x in names)
+        if QMessageBox.question(self, title, f"{n} document(s) auront pour destinataire « {new} » (anciennes graphies : {', '.join(sorted(set(names) - {new})) or 'aucune'}).\nLes fiches de paie seront déplacées dans le dossier de ce nom.\n\nContinuer ?") != QMessageBox.Yes: return None
+        self.setCursor(Qt.WaitCursor)
+        try: res = self.db.rename_client(names, new)
+        except Exception as e: self.unsetCursor(); log_exception("Fusion de destinataires"); QMessageBox.warning(self, title, str(e)); return None
+        self.unsetCursor(); return res
+
+    def merge_selected(self):
+        names = self.selected_names()
+        if not names: QMessageBox.information(self, "Destinataires", "Sélectionnez une ou plusieurs lignes (Ctrl + clic pour en choisir plusieurs)."); return
+        res = self.merge(names, "Fusionner / renommer")
+        if res: QMessageBox.information(self, "Destinataires", f"{res['docs']} document(s) mis à jour, {res['moved']} fichier(s) déplacé(s)" + (f", {res['errors']} erreur(s) (voir le journal)." if res["errors"] else "."))
+        self.refresh_table()
+
+    def apply_suggestions(self):
+        sugg = self.db.client_suggestions()
+        if not sugg: QMessageBox.information(self, "Destinataires", "Aucun regroupement à suggérer."); return
+        done = 0
+        for k, g in enumerate(sugg, 1):
+            names = [x for x, _ in g["names"]]
+            if QMessageBox.question(self, f"Suggestion {k}/{len(sugg)}", "Ces graphies désignent-elles la même personne ?\n\n" + "\n".join(f"• {n}  ({c} document(s))" for n, c in g["names"]) + "\n\nOui : choisir le nom final.   Non : ignorer ce regroupement.") != QMessageBox.Yes: continue
+            if self.merge(names, f"Suggestion {k}/{len(sugg)}"): done += 1
+        QMessageBox.information(self, "Destinataires", f"{done} regroupement(s) appliqué(s)."); self.refresh_table()
+
+
 class UpdateDialog(QDialog):
     def __init__(self, parent, settings, info=None):
         super().__init__(parent); self.settings, self.info = settings, info
@@ -2967,6 +3032,9 @@ class MainWindow(QMainWindow):
         except Exception as e: QApplication.restoreOverrideCursor(); log_exception("Rangement par annee"); QMessageBox.warning(self, "Rangement par année", str(e)); return
         QApplication.restoreOverrideCursor(); self.refresh()
         QMessageBox.information(self, "Rangement par année", f"{r['moved']} document(s) déplacé(s), {r['already']} déjà bien rangé(s)" + (f", {r['clients_lus']} destinataire(s) de fiche de paie lu(s) dans le texte" if r.get("clients_lus") else "") + (f", {r['missing']} introuvable(s)" if r["missing"] else "") + (f", {r['errors']} erreur(s) (voir le journal d'Archiveo)" if r["errors"] else "") + f".\n{r['empty_dirs']} dossier(s) vide(s) supprimé(s)." + (f"\n\nJournal (pour annuler) : {r['journal']}" if r["journal"] else ""))
+
+    def open_clients(self):
+        self.release_previews(); ClientsDialog(self, self.db).exec(); self.refresh()
 
     def undo_reorganize_library(self):
         jp = core.last_reorganization_journal()
@@ -4273,6 +4341,9 @@ class MainWindow(QMainWindow):
         v5.addWidget(label("Les documents sont rangés dans Bibliothèque / Rangement / Année (« Sans date » si la date est inconnue). Les fiches de paie sont rangées par destinataire : Rangement / Destinataire / Année (« Sans destinataire » si le nom n'est pas lu). Cette commande range d'un seul coup tous les documents déjà classés, supprime les dossiers devenus vides et crée un journal permettant d'annuler.", "muted"))
         r5 = QHBoxLayout(); b5 = QPushButton("📅 Ranger toute la bibliothèque"); b5.clicked.connect(lambda: self.reorganize_library(False)); b5u = QPushButton("↩ Annuler le dernier rangement"); b5u.setObjectName("secondary"); b5u.clicked.connect(self.undo_reorganize_library)
         r5.addWidget(b5); r5.addWidget(b5u); r5.addStretch(); v5.addLayout(r5); l.addWidget(c5)
+        c6 = card(); v6 = QVBoxLayout(c6); v6.addWidget(label("Destinataires", "h2"))
+        v6.addWidget(label("Regroupe les différentes écritures d'un même destinataire (par exemple « Clair DUPONT » et « DUPONT Claire »). Les fiches de paie sont déplacées dans le dossier du nom choisi.", "muted"))
+        b6 = QPushButton("👥 Gérer les destinataires..."); b6.clicked.connect(self.open_clients); r6 = QHBoxLayout(); r6.addWidget(b6); r6.addStretch(); v6.addLayout(r6); l.addWidget(c6)
         c1 = card(); v = QVBoxLayout(c1); v.addWidget(label("Dossier surveillé", "h2"))
         v.addWidget(label("Déposez (ou faites enregistrer par votre scanner) des PDF dans ce dossier : Archiveo les importe et les classe tout seul, un fichier à la fois, toutes les 30 secondes quand aucune fenêtre n'est ouverte. Les fichiers ne sont ni déplacés ni supprimés.", "muted"))
         row = QHBoxLayout(); self.watch_dir = QLineEdit(str(self.settings.value("watch_dir", ""))); self.watch_dir.setPlaceholderText("Dossier à surveiller..."); row.addWidget(self.watch_dir, 1)
